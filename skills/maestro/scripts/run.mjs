@@ -162,10 +162,13 @@ function end(slug, stepId, result, opt) {
   const s = load(slug);
   s.running ??= []; s.results ??= []; s.vars ??= {};
   const { list } = units(s.workflow);
-  const isGate = find(list, stepId).step.mode === 'gate';
+  const step = find(list, stepId).step;
+  const isGate = step.mode === 'gate';
   if (isGate && !['approved', 'rejected'].includes(result)) die(`'${stepId}' is a gate: record approved or rejected`);
   if (!isGate && !['pass', 'fail'].includes(result)) die(`'${stepId}' is a step: record pass or fail`);
   if (result === 'fail' && !opt.note) die('a fail needs --note "<one line on why>"');
+  if (result === 'rejected' && step.on_reject && !opt.note?.trim())
+    die(`ask the person what to change, then record it with --note "<their words>"`);
   const i = s.running.findIndex((r) => r.step === stepId && (r.repo ?? '') === (opt.repo ?? ''));
   if (i < 0) die(`'${stepId}'${opt.repo ? ` for repo ${opt.repo}` : ''} is not running. Running: ${s.running.map((r) => r.step + (r.repo ? `/${r.repo}` : '')).join(', ') || 'nothing'}`);
   s.running.splice(i, 1);
@@ -215,7 +218,9 @@ function start(workflow, slug) {
   const name = wfName(workflow ?? '');
   if (name !== 'init' && !fs.existsSync(path.join(M, 'workspace.yaml'))) die('.maestro/workspace.yaml is missing. Ask the person to run /maestro-init first.');
   if (fs.existsSync(statePath(slug))) die(`run '${slug}' already exists. To resume it, run status ${slug}, then next ${slug}.`);
-  for (const taken of [runDir(slug), path.join(M, 'worktrees', slug), path.join(ROOT, 'docs/plans', `${slug}.md`)])
+  const wtPath = workspace().worktrees?.path; // the workspace's own worktree tool, if it has one
+  const wtDir = wtPath ? [path.join(ROOT, wtPath.replaceAll('{slug}', slug).split('{repo}')[0])] : [];
+  for (const taken of [runDir(slug), path.join(M, 'worktrees', slug), path.join(ROOT, 'docs/plans', `${slug}.md`), ...wtDir])
     if (fs.existsSync(taken)) die(`slug '${slug}' is taken (${path.relative(ROOT, taken)}). Choose another.`);
   const { list, max } = units(name);
   fs.mkdirSync(path.join(runDir(slug), 'logs'), { recursive: true });
