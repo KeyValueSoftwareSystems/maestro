@@ -27,7 +27,7 @@ steps:
         # Run from the workspace root, with {slug} as the run's slug, {branch} as its branch
         # and {repo} as a repo name.
         worktrees:
-          create: <makes every repo's worktree on {branch} from origin's latest default branch>
+          create: <makes every repo's worktree on {branch} from origin's latest {base}>
           path: <each repo's worktree from the workspace root, with {slug} and {repo}>
           remove: <removes them>
         environment:

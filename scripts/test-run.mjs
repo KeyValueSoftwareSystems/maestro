@@ -64,7 +64,7 @@ ok('works from another folder', spawnSync('node', [RUN, 'status', 'no-request-ye
 
 // Bug-fix across two repos: inline step, gate rejected then approved, foreach, retry, done.
 begin('bug-fix', 'login-bug');
-let r = step('login-bug');
+let r = step('login-bug', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 ok('first item is the inline hypothesis', r.n.todo[0].run === 'inline' && r.n.todo[0].instructions.includes('.maestro/runs/login-bug/hypothesis.md'));
 step('login-bug', 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } });
 ok('repos recorded as a list', JSON.stringify(state('login-bug').vars.repos) === '["api","web"]');
@@ -98,6 +98,7 @@ run('next', 'login-bug'); run('end', 'login-bug', 'approve-ship', 'rejected', '-
 ok('gate without on_reject: waiting, feedback kept', state('login-bug').status === 'waiting' && state('login-bug').feedback === 'add a test first');
 run('goto', 'login-bug', 'approve-ship');
 step('login-bug');
+ok('pr targets the base branch', run('next', 'login-bug').todo.find((t) => t.repo === 'api').instructions.includes('pull request against release/2.3'));
 step('login-bug', 'pass', {}, { 'pr/api': { '--var': 'pr=https://x/api/pull/1' }, 'pr/web': { '--var': 'pr=https://x/web/pull/2' } });
 ok('docs-pr gets the pr list', run('next', 'login-bug').todo[0].instructions.includes('api: https://x/api/pull/1, web: https://x/web/pull/2'));
 run('end', 'login-bug', 'docs-pr', 'pass');
@@ -111,7 +112,7 @@ step('tax-feature', 'pass', {}, { plan: { '--var': 'repos=[api]' } });
 step('tax-feature', 'fail', {}, { 'plan-review': { '--note': '2 blockers' } });
 ok('plan-review fail goes to the gate', state('tax-feature').current === 'approve-plan');
 step('tax-feature');
-step('tax-feature', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: feat/tax-feature}'] } });
+step('tax-feature', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: feat/tax-feature}', 'base=main'] } });
 r = step('tax-feature');
 ok('build runs alone', ids(r.n) === 'build/api' && state('tax-feature').steps_used === 6);
 step('tax-feature');
@@ -150,11 +151,11 @@ ok('interrupted: values kept, run moves on', state('cut-off').vars.sha.api === '
 ok('end for an item not running is refused', run('end', 'cut-off', 'fix-review', 'pass').error?.includes('not running'));
 
 // Values: a single repo, an empty list, a list of "name: reason" items, a bad list.
-begin('bug-fix', 'one-repo'); step('one-repo');
+begin('bug-fix', 'one-repo'); step('one-repo', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 step('one-repo', 'pass', {}, { investigate: { '--var': 'repos=api' } }); step('one-repo');
 step('one-repo', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: fix/one-repo}'] } });
 ok('a single repo works as a list', ids(run('next', 'one-repo')) === 'fix/api');
-begin('bug-fix', 'no-repos'); step('no-repos');
+begin('bug-fix', 'no-repos'); step('no-repos', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 step('no-repos', 'pass', {}, { investigate: { '--var': 'repos=[]' } }); step('no-repos'); step('no-repos');
 ok('no repos: waiting, budget kept', run('next', 'no-repos').reason?.includes('no repos') && state('no-repos').steps_used === 3);
 begin('init', 'set-up-workspace');
@@ -165,7 +166,7 @@ ok('a bad list is refused with a hint', run('end', 'set-up-workspace', 'confirm'
 // A missing value stops the run, and goto can supply it.
 fs.writeFileSync(path.join(P, '.maestro/workspace.yaml'), 'repos:\n  api:\n    path: .\n');
 begin('bug-fix', 'no-worktree');
-step('no-worktree'); step('no-worktree', 'pass', {}, { investigate: { '--var': 'repos=[api]' } }); step('no-worktree'); step('no-worktree');
+step('no-worktree', 'pass', {}, { hypothesis: { '--var': 'base=main' } }); step('no-worktree', 'pass', {}, { investigate: { '--var': 'repos=[api]' } }); step('no-worktree'); step('no-worktree');
 r = run('next', 'no-worktree');
 ok('missing value: waiting, says how to give it', r.action === 'waiting' && r.reason.includes('${worktree}') && r.reason.includes('goto'));
 run('goto', 'no-worktree', 'fix', '--var', 'worktree={api: /wt/api}', '--var', 'branch={api: fix/no-worktree}');
@@ -187,7 +188,7 @@ fs.writeFileSync(path.join(P, '.maestro/workspace.yaml'), WS2);
 let lost = 0;
 for (let i = 0; i < 5; i++) {
   const slug = `race-run-${'abcde'[i]}`;
-  begin('bug-fix', slug); step(slug); step(slug, 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } }); step(slug);
+  begin('bug-fix', slug); step(slug, 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } }); step(slug, 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } }); step(slug);
   step(slug, 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api, web: /wt/web}', 'branch={api: b, web: b}'] } });
   run('next', slug);
   spawnSync('bash', ['-c', `node ${RUN} end ${slug} fix pass --repo api --var sha=a & node ${RUN} end ${slug} fix pass --repo web --var sha=b & wait`], { cwd: P });

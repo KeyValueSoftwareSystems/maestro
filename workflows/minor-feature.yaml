@@ -23,14 +23,16 @@ steps:
 
   - id: worktree
     agent: worker
-    model: haiku
+    run: inline
     instructions: |
+      Take the base branch from ${run}/requirements.md, or ask the person, recommending the
+      default branch.
       Create a worktree for each repo in ${repos} on a new branch feat/${slug} from origin's
-      latest default branch, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
+      latest base branch, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
       use its `create` command. Otherwise create a git worktree in each repo at
       .maestro/worktrees/${slug}/<repo>.
       Then run each repo's `setup` command in its worktree, if it has one.
-      Record `worktree` (absolute paths) and `branch` as maps keyed by repo.
+      Record `worktree` (absolute paths) and `branch` as maps keyed by repo, and `base`.
 
   - id: build
     agent: brew
@@ -47,7 +49,7 @@ steps:
   - id: review
     agent: birbal
     instructions: |
-      Review the changes on branch ${branch} in ${worktree} against ${run}/plan.md.
+      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/plan.md.
       Write the review to ${run}/review.md.
     on_fail: build
 
