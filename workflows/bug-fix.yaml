@@ -1,7 +1,7 @@
 # Ask the person's guess at the cause, find the root cause, fix it with a regression test,
-# review the fix and ship it.
+# review the fix, test it further if the person asks, and ship it.
 name: bug-fix
-description: Root-cause a bug, fix it with a regression test, review it, and open a PR.
+description: Root-cause a bug, fix it with a regression test, review and optionally test it, and open a PR.
 max_steps: 30
 steps:
   - id: hypothesis
@@ -65,6 +65,17 @@ steps:
     instructions: |
       Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/rca.md.
       Write the review to ${run}/review.md.
+    on_fail: fix
+
+  - id: test
+    agent: litmus
+    run: inline
+    instructions: |
+      If ${run}/test-report.md exists, this is a rerun after a fix: run mode only, in ${worktree}.
+      Otherwise ask the person whether to test the fix further. If not, pass. If so, write, then
+      run, the tests ${run}/rca.md calls for, in ${worktree}.
+      Use the `environment` commands in .maestro/workspace.yaml, if it has them, for the stack.
+      Write the report to ${run}/test-report.md.
     on_fail: fix
 
   - id: archive

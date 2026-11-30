@@ -92,6 +92,8 @@ ok('same failure twice: waiting', state('login-bug').status === 'waiting' && sta
 ok('status shows the last failure', run('status', 'login-bug').last_failure === 'checks/web: test X fails');
 run('goto', 'login-bug', 'checks');
 step('login-bug'); step('login-bug');
+ok('test after review asks the person', state('login-bug').current === 'test' && run('next', 'login-bug').todo[0].run === 'inline');
+run('end', 'login-bug', 'test', 'pass');
 ok('subworkflow flattened: learn next', state('login-bug').current === 'learn');
 step('login-bug');
 run('next', 'login-bug'); run('end', 'login-bug', 'approve-ship', 'rejected', '--note', 'add a test first');

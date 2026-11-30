@@ -38,7 +38,7 @@ To resume a run, pass its slug instead of a request, for example `/maestro-fix l
 |---|---|---|
 | `/maestro-feature` | major-feature | Turns the request into requirements, asks the design questions, plans with you, reviews the plan, builds, loops on code review until it passes, writes and runs the tests and fixes the code they catch, offers a short quiz on the change (skippable), then ships |
 | `/maestro-minor` | minor-feature | Writes a short plan, then builds, tests, reviews and ships |
-| `/maestro-fix` | bug-fix | Asks your guess at the cause, finds the root cause, adds a regression test and fixes the bug, then reviews and ships |
+| `/maestro-fix` | bug-fix | Asks your guess at the cause, finds the root cause, adds a regression test and fixes the bug, reviews it, runs Litmus's integration or e2e tests if you choose, then ships |
 | `/maestro-kb` | knowledge | Builds the knowledge base in `docs/` from the code |
 | `/maestro-init` | init | Detects repos and commands, and offers to build the knowledge base |
 | `/maestro-sync` | sync | Fast-forwards every repo and refreshes the docs that went stale |
