@@ -19,10 +19,11 @@ steps:
     agent: worker
     run: inline
     instructions: |
-      Ask the person for a rough plan of ${run}/requirements.md in their own words: the parts,
-      the data, the flow. Any form works: notes, a list, a text or Mermaid diagram, or the path
-      to an image. Don't suggest anything. Save it word for word as the first section of
-      ${run}/answers.md, Sketch. Copy an image into ${run}/ and link it from Sketch.
+      Ask the person, in plain text, for a rough plan of ${run}/requirements.md in their own
+      words: the parts, the data, the flow. Any form works: notes, a list, a text or Mermaid
+      diagram, or the path to an image. Don't suggest anything. Save it word for word as the
+      first section of ${run}/answers.md, Sketch. Copy an image into ${run}/ and link it from
+      Sketch.
       Then read docs/architecture.md and compare the sketch with the requirements. Ask up to 4
       questions, one at a time, on what the sketch leaves out or leaves vague. Pick from: the
       data flow, the data schema, the volume, failure cases, who may use it. Ask only about a

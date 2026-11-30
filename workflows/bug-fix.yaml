@@ -8,8 +8,9 @@ steps:
     agent: worker
     run: inline
     instructions: |
-      Ask the person for one sentence on what they think causes the bug. "No idea" is a fine
-      answer. Don't suggest causes. Write their answer, word for word, to ${run}/hypothesis.md.
+      Ask the person, in plain text, for one sentence on what they think causes the bug. "No
+      idea" is a fine answer. Don't suggest causes. Write their answer, word for word, to
+      ${run}/hypothesis.md.
       Then take the base branch from ${run}/requirements.md, or ask the person, recommending the
       default branch. Record it as `base`.
 
