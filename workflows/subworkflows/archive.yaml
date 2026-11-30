@@ -7,7 +7,7 @@ steps:
     model: opus
     instructions: |
       Update mode. The change is described in ${run}/ (requirements.md, plan.md or rca.md, review.md).
-      Its code is on branch ${branch} in ${worktree}, from the base in ${run}/base.txt if present.
+      Its code is on branch ${branch} from ${base} in ${worktree}.
       Update the docs in docs/ that this change makes wrong or incomplete, and commit them.
       Leave docs/plans/ alone: it is history.
       Copy ${run}/plan.md (or ${run}/rca.md for a fix) to docs/plans/${slug}.md in the same place
@@ -28,9 +28,8 @@ steps:
     model: sonnet
     foreach: repo
     instructions: |
-      In ${worktree}, push branch ${branch} to origin and open a pull request against the base
-      branch in ${run}/base.txt if present, otherwise the default branch, with `gh pr create`.
-      Title it with what the change does, from ${run}/plan.md or the fix
+      In ${worktree}, push branch ${branch} to origin and open a pull request against ${base}
+      with `gh pr create`. Title it with what the change does, from ${run}/plan.md or the fix
       in ${run}/rca.md. In the body, say what changed, why, and how it was tested (from
       ${run}/test-report.md or ${run}/review.md). Follow the repo's PR template and title
       convention, if it has them. Record the PR URL as `pr`.

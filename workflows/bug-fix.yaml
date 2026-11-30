@@ -10,8 +10,8 @@ steps:
     instructions: |
       Ask the person for one sentence on what they think causes the bug. "No idea" is a fine
       answer. Don't suggest causes. Write their answer, word for word, to ${run}/hypothesis.md.
-      Then ask which branch to fix in each repo, and write `<repo>: <branch>` lines for every repo
-      to ${run}/base.txt, using the default branch where they name none.
+      Then take the base branch from ${run}/requirements.md, or ask the person, recommending the
+      default branch. Record it as `base`.
 
   - id: investigate
     agent: sherlock
@@ -23,7 +23,7 @@ steps:
       rca.md whether it held, with the evidence.
       Write the root-cause report to ${run}/rca.md.
       To bisect, debug or write the failing test, work in a worktree on a new branch fix/${slug}
-      from origin's latest base branch in ${run}/base.txt: from the `worktrees` tool in
+      from origin's latest ${base}: from the `worktrees` tool in
       .maestro/workspace.yaml if it has one, otherwise a git worktree at
       .maestro/worktrees/${slug}/<repo>.
       Record the repos the fix touches as `repos` (names from .maestro/workspace.yaml).
@@ -40,8 +40,8 @@ steps:
     model: haiku
     instructions: |
       Create a worktree for each repo in ${repos} on a new branch fix/${slug} from origin's
-      latest base branch in ${run}/base.txt, reusing any that exist. If .maestro/workspace.yaml
-      has `worktrees`, use its `create` command. Otherwise create a git worktree in each repo at
+      latest ${base}, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
+      use its `create` command. Otherwise create a git worktree in each repo at
       .maestro/worktrees/${slug}/<repo>.
       Then run each repo's `setup` command in its worktree, if it has one.
       Record `worktree` (absolute paths) and `branch` as maps keyed by repo.
@@ -63,8 +63,7 @@ steps:
   - id: review
     agent: birbal
     instructions: |
-      Review the changes on branch ${branch} in ${worktree} against ${run}/rca.md.
-      The base branches are in ${run}/base.txt.
+      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/rca.md.
       Write the review to ${run}/review.md.
     on_fail: fix
 

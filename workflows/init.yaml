@@ -22,12 +22,10 @@ steps:
 
       Then look for the workspace's own tools at its root (read their usage, don't run them): one
       that creates a worktree of every repo on a branch you name, and one that starts the whole stack from those
-      worktrees. Add these sections only for tools that exist. If the worktree tool takes a base
-      branch per repo, say in a comment how {base} expands to it:
+      worktrees. Add these sections only for tools that exist:
 
-        # Run from the workspace root, with {slug} as the run's slug, {branch} as its branch,
-        # {repo} as a repo name and {base} as the branch to start from (each repo's default
-        # branch unless the run names another).
+        # Run from the workspace root, with {slug} as the run's slug, {branch} as its branch
+        # and {repo} as a repo name.
         worktrees:
           create: <makes every repo's worktree on {branch} from origin's latest {base}>
           path: <each repo's worktree from the workspace root, with {slug} and {repo}>
