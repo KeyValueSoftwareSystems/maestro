@@ -1,7 +1,7 @@
 # Ask the person's guess at the cause, find the root cause, fix it with a regression test,
 # review the fix, test it further if the person asks, and ship it.
 name: bug-fix
-description: Root-cause a bug, fix it with a regression test, review and optionally test it, and open a PR.
+description: Root-cause a bug, fix it with a regression test, review it, and open a PR.
 max_steps: 30
 steps:
   - id: hypothesis
