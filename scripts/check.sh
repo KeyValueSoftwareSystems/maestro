@@ -10,6 +10,11 @@ n=$(wc -l < AGENTS.md)
 if [ "$n" -gt 150 ]; then err "AGENTS.md has $n lines (max 150)"
 elif [ "$n" -gt 100 ]; then echo "WARN: AGENTS.md has $n lines (target 100)"; fi
 
+# The release number is SemVer, and the changelog has an entry for it.
+v="$(tr -d '[:space:]' < VERSION 2>/dev/null)"
+if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then err "VERSION: '$v' is not X.Y.Z"
+elif ! grep -Eq "^## ${v//./\\.}(,|$)" CHANGELOG.md 2>/dev/null; then err "CHANGELOG.md: no '## $v' entry"; fi
+
 # Every skill, reference and template stays within 200 lines.
 while read -r f; do
   n=$(wc -l < "$f")
@@ -77,6 +82,7 @@ fi
 # The lead's state script parses, and drives every workflow correctly.
 if command -v node >/dev/null; then
   node --check skills/maestro/scripts/run.mjs || err "skills/maestro/scripts/run.mjs: syntax error"
+  node --check scripts/version.mjs || err "scripts/version.mjs: syntax error"
   node scripts/test-run.mjs >/dev/null || err "scripts/test-run.mjs failed: run it to see which check"
 else
   echo "SKIP: run.mjs checks (Node not installed)"

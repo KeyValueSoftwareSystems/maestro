@@ -89,7 +89,10 @@ Steps can also be `run: inline` (the agent talks to you in the main conversation
 fields are described in
 [skills/maestro/SKILL.md](skills/maestro/SKILL.md).
 
-Edit the installed copies in `.maestro/workflows/` freely; upgrades keep them. To change an
+Edit the installed copies in `.maestro/workflows/` freely; upgrades keep them. To upgrade, run
+`git pull` in the Maestro clone and `install.sh` again. It refuses while a run is running, says
+which kept workflows differ from the release, and records the version in `.maestro/version`
+(commit that file). See [CHANGELOG.md](CHANGELOG.md) for what changed. To change an
 agent's output format, put your own template in `.maestro/templates/` and pass it with
 `template:` on the step.
 

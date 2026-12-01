@@ -22,7 +22,8 @@ root written out in full, so it works from any folder.
 
 ## Start or resume
 1. If the argument names an existing run (`.maestro/runs/<arg>/state.yaml` exists), run
-   `run status <arg>`. Tell the person where the run stands, then go to the loop.
+   `run status <arg>`. Tell the person where the run stands, then go to the loop. If it prints a
+   `warning`, give it to the person and ask whether to continue or stop (`run stop <slug>`).
 2. Otherwise the argument is a new request. Choose a slug of 2–5 lowercase words from the
    request, joined by `-`. Run `run start <workflow name> <slug>`, then write the request word for
    word to the run folder's `requirements.md`. Tell the person the run's name and its `steps`.

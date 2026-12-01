@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-run-'));
@@ -198,6 +198,38 @@ for (let i = 0; i < 5; i++) {
   if (s.running.length || !s.vars.sha?.api || !s.vars.sha?.web) lost++;
 }
 ok('two ends at once: nothing lost', lost === 0, `${lost} of 5 lost`);
+
+// install.sh records the version and a fingerprint of each file it installed.
+const VERSION = fs.readFileSync(path.join(SRC, 'VERSION'), 'utf8').trim();
+const { hash } = await import(pathToFileURL(path.join(SRC, 'scripts/version.mjs')).href);
+const readVersion = () => yaml.load(fs.readFileSync(path.join(P, '.maestro/version'), 'utf8'));
+let ver = readVersion();
+ok('version file: the release number', ver.version === VERSION, ver.version);
+const walkAll = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walkAll(path.join(d, e.name)) : [path.join(d, e.name)]);
+const shipped = ['.claude', '.maestro/workflows', '.maestro/ui'].flatMap((d) => walkAll(path.join(P, d)))
+  .map((f) => path.relative(P, f)).filter((f) => !/(^|\/)(\.DS_Store|__pycache__)(\/|$)/.test(f)).sort();
+const listed = Object.keys(ver.files).sort();
+ok('version file lists every installed file', JSON.stringify(listed) === JSON.stringify(shipped),
+  `unlisted: ${shipped.filter((f) => !listed.includes(f))}; missing: ${listed.filter((f) => !shipped.includes(f))}`);
+ok('fingerprints match the installed files', Object.entries(ver.files).every(([f, h]) => hash(path.join(P, f)) === h));
+
+// A run records the version it started on, and status warns when it resumes across a breaking change.
+ok('start records the version', state('budget-run').maestro === VERSION);
+ok('same version: no warning', !run('status', 'budget-run').warning);
+edit('budget-run', (s) => { s.maestro = '99.0.0'; });
+ok('breaking version change: status warns', run('status', 'budget-run').warning?.includes('99.0.0'));
+
+// An upgrade refuses while a run is running, unless --force.
+const reinstall = (...args) => spawnSync('bash', [path.join(SRC, 'install.sh'), P, ...args], { encoding: 'utf8' });
+r = reinstall();
+ok('install refuses while a run is running', r.status !== 0 && r.stderr.includes('still running'), r.stderr);
+fs.appendFileSync(path.join(P, '.maestro/workflows/bug-fix.yaml'), '\n# our own edit\n');
+r = reinstall('--force');
+ok('--force upgrades anyway', r.status === 0 && r.stdout.includes('(--force)'), r.stderr);
+ok('a kept workflow that differs is named', r.stdout.includes('kept your .maestro/workflows/bug-fix.yaml'));
+ok('an unchanged workflow is not named', !r.stdout.includes('kept your .maestro/workflows/minor-feature.yaml'));
+ver = readVersion();
+ok('a kept workflow keeps the shipped fingerprint', ver.files['.maestro/workflows/bug-fix.yaml'] === hash(path.join(SRC, 'workflows/bug-fix.yaml')));
 
 console.log(`run.mjs: ${pass} passed, ${fail} failed`);
 fs.rmSync(P, { recursive: true, force: true });
