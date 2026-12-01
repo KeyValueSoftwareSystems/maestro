@@ -4,6 +4,15 @@ One entry per release, newest first. Each line names the files it changes in bac
 project can see which of its edited files a release touches. Breaking changes go under
 **Upgrade notes**, with what a project has to do.
 
+## 0.2.0 (unreleased)
+### Added
+- `/maestro-update` (`commands/maestro-update.md`, `skills/maestro-update/`) updates a project to a
+  newer release. Files the project never edited update without asking. For each file both the
+  project and the release changed, the person keeps theirs, takes the new one, or has Claude
+  combine them. The choices go into the project's `.maestro/CHANGELOG.md`.
+- `scripts/update.mjs` plans, applies and checks an update, comparing each file's fingerprint
+  with the one in `.maestro/version`.
+
 ## 0.1.0, 2026-12-01
 The first versioned release. Releases are tagged `vX.Y.Z`.
 
