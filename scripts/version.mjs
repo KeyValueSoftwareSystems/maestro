@@ -53,15 +53,16 @@ function commit(src) {
 
 // The fingerprints are of the files as Maestro ships them, even where install.sh kept the
 // project's own copy: they record what this release installs, not what the project has.
-export function write(src, project) {
+// `clone` and `sha` name the Maestro clone and commit when src is an unpacked release, not the clone.
+export function write(src, project, { clone = src, sha } = {}) {
   const version = fs.readFileSync(path.join(src, 'VERSION'), 'utf8').trim();
   // A nearby clone (such as ../maestro) is kept relative, so the path works on teammates' machines too.
-  const rel = path.relative(project, src) || '.';
-  const source = rel.split(path.sep).filter((p) => p === '..').length <= 2 ? rel : src;
+  const rel = path.relative(project, path.resolve(project, clone)) || '.';
+  const source = rel.split(path.sep).filter((p) => p === '..').length <= 2 ? rel : path.resolve(project, clone);
   const lines = [
     '# Written by install.sh. Do not edit: it tells your changes apart from Maestro\'s on an upgrade.',
     `version: ${version}`,
-    `commit: "${commit(src)}"`,
+    `commit: "${sha ?? commit(src)}"`,
     `source: ${JSON.stringify(source)}`,
     'files:',
     ...files(src).map((f) => `  ${JSON.stringify(f.target)}: "${hash(path.join(src, f.source))}"`),
