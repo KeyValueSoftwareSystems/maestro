@@ -3,6 +3,12 @@ name: minor-feature
 description: Plan, build, review and test a small change, and open a PR.
 max_steps: 30
 steps:
+  - id: intake
+    agent: worker
+    run: inline
+    instructions: |
+      If ${run}/requirements.md names a ticket, add the ticket's text to it. Otherwise pass.
+
   - id: plan
     agent: keystone
     run: inline

@@ -12,6 +12,8 @@ project can see which of its edited files a release touches. Breaking changes go
   combine them. The choices go into the project's `.maestro/CHANGELOG.md`.
 - `scripts/update.mjs` plans, applies and checks an update, comparing each file's fingerprint
   with the one in `.maestro/version`.
+- `workflows/minor-feature.yaml` starts with an `intake` step that adds the text of a ticket the
+  request names to `requirements.md`.
 
 ## 0.1.0, 2026-12-01
 The first versioned release. Releases are tagged `vX.Y.Z`.
