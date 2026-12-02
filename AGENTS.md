@@ -8,15 +8,17 @@ small script keeps its state. The workflow file, the run folder and `state.yaml`
 ## Layout
 | Path | What it holds |
 |---|---|
-| `skills/maestro/` | The lead coordinator. It is the only skill that knows about Maestro. `scripts/run.mjs` keeps a run's state, and `references/step-format.md` defines the step format. |
+| `skills/maestro/` | The lead coordinator. With `maestro-update`, it is the only skill that knows about Maestro. `scripts/run.mjs` keeps a run's state, and `references/step-format.md` defines the step format. |
 | `skills/agents/<agent>/` | One skill per agent, with its default `templates/`. Installed flat, as `.claude/skills/<agent>/`. |
 | `skills/grill-the-idea/`, `skills/system-design/` | Sub-skills that agents load when a workflow names them. |
 | `workflows/` | major-feature, minor-feature, bug-fix, knowledge, init, sync. |
 | `workflows/subworkflows/` | Pieces shared by several workflows (archive). |
 | `workflows/templates/` | Files a workflow hands to a worker: the requirements template. |
-| `commands/` | One slash command per workflow, plus `/maestro-ui`. |
+| `skills/maestro-update/` | `/maestro-update`: updates a project to a newer release, asking about each file both the project and the release changed. `scripts/update.mjs` does the comparing and copying. |
+| `commands/` | One slash command per workflow, plus `/maestro-ui` and `/maestro-update`. |
 | `ui/` | The local web UI: plain HTML, CSS and JS modules with no build step, and `serve.mjs` (Node built-ins only). Installed as `.maestro/ui/`. It reads run files and writes only workflow YAML; the lead never calls it. `run.mjs` borrows its YAML parser, `vendor/js-yaml.mjs`. |
-| `install.sh` | Copies everything above into a project. |
+| `install.sh` | Copies everything above into a project. `scripts/version.mjs` then writes `.maestro/version` there: the version and a fingerprint of each installed file. |
+| `VERSION`, `CHANGELOG.md` | The release number (SemVer) and what each release changed, naming the files. |
 | `scripts/check.sh` | Size and wiring checks. Run it before every commit. |
 
 ## Agents
@@ -72,5 +74,12 @@ small script keeps its state. The workflow file, the run folder and `state.yaml`
 Run `bash scripts/check.sh` before committing. It checks the size limits, that agent skills don't
 mention Maestro, that skill names match their folders and don't clash, that every agent and
 workflow a workflow names exists and has a command, that every `on_fail`, `on_reject` and `next`
-names a real step, and that the YAML parses. With Node, it also runs `scripts/test-run.mjs`, which
-drives `run.mjs` through the real workflows and checks that step ids are unique.
+names a real step, that the YAML parses, and that `VERSION` has a `CHANGELOG.md` entry. With Node,
+it also runs two tests. `scripts/test-run.mjs` drives `run.mjs` through the real workflows,
+checks that step ids are unique, and checks what `install.sh` records. `scripts/test-update.mjs`
+updates a project between two fake releases.
+
+## Releases
+A change that projects should get updates `CHANGELOG.md` under the next version. To release, set
+`VERSION`, date the entry, merge, then tag `vX.Y.Z` on main and push the tag. Bump the major
+number (the minor while it is 0) when a kept workflow or a run in progress could break.

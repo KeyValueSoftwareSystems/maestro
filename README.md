@@ -42,6 +42,7 @@ To resume a run, pass its slug instead of a request, for example `/maestro-fix l
 | `/maestro-kb` | knowledge | Builds the knowledge base in `docs/` from the code |
 | `/maestro-init` | init | Detects repos and commands, and offers to build the knowledge base |
 | `/maestro-sync` | sync | Fast-forwards every repo and refreshes the docs that went stale |
+| `/maestro-update` | — | Updates Maestro to a newer release. Files you never edited update; for each file both you and the release changed, you keep yours, take the new one, or have Claude combine them |
 | `/maestro-ui` | — | Opens a local web page that shows each run live, lets you edit workflows, and shows the agents. Needs Node 20 or later |
 
 Every feature and fix workflow ends with the same **archive** steps. Socrates updates the docs
@@ -89,7 +90,13 @@ Steps can also be `run: inline` (the agent talks to you in the main conversation
 fields are described in
 [skills/maestro/SKILL.md](skills/maestro/SKILL.md).
 
-Edit the installed copies in `.maestro/workflows/` freely; upgrades keep them. To change an
+Edit the installed copies in `.maestro/workflows/` and `.claude/skills/` freely. To upgrade, type
+`/maestro-update`. It fetches the newest release, updates the files you never edited, and asks
+about each file both you and the release changed: keep yours, take the new one, or have Claude
+combine them. It records your choices in `.maestro/CHANGELOG.md`; commit that, `.maestro/version`
+and the updated files. See [CHANGELOG.md](CHANGELOG.md) for what each release changed. Projects
+installed before `/maestro-update` existed upgrade once with `git pull` in the Maestro clone and
+`install.sh` again, which keeps existing workflows. To change an
 agent's output format, put your own template in `.maestro/templates/` and pass it with
 `template:` on the step.
 
