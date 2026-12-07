@@ -14,6 +14,25 @@ project can see which of its edited files a release touches. Breaking changes go
   with the one in `.maestro/version`.
 - `workflows/minor-feature.yaml` starts with an `intake` step that adds the text of a ticket the
   request names to `requirements.md`.
+- Cursor and Codex support. `install.sh --host claude,cursor,codex` names the coding agents to
+  install for. Without it, the hosts from the last install; on a first install, the agent running
+  the script (Claude Code or Codex), else the project's `.claude/`, `.cursor/` and `.codex/`
+  folders, else Claude Code. Cursor and Codex
+  read `.agents/skills/`, where `scripts/version.mjs` writes each command in `commands/` as a
+  skill that runs only when named (`/maestro-fix` in Cursor, `$maestro-fix` in Codex).
+  `.maestro/version` records the hosts, and `scripts/update.mjs` updates the files for them.
+- `skills/agents/*/agents/openai.yaml` keeps Codex from running an agent skill unasked.
+- `run.mjs` fills `${skills}`, the folder the skills are installed in, also in a step's
+  `template` (`skills/maestro/references/step-format.md`).
+
+### Changed
+- `skills/maestro/SKILL.md` no longer assumes Claude Code: it finds the agent skills next to its
+  own folder, treats `model` as a tier (strongest, standard, fastest), does an item inline when
+  the host has no subagents, and ends its turn at a gate.
+- `workflows/minor-feature.yaml` names its plan template as `${skills}/keystone/templates/plan-minor.md`.
+  A kept copy with the old `.claude/skills/...` path still works in Claude Code.
+- The UI (`ui/serve.mjs`, `ui/js/`) reads skills and makes commands for the hosts in
+  `.maestro/version`, and says "your coding agent" instead of "Claude Code".
 
 ## 0.1.0, 2026-12-01
 The first versioned release. Releases are tagged `vX.Y.Z`.

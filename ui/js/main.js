@@ -32,7 +32,7 @@ async function go() {
     fillPicker(runs.map((r) => [r.slug, `${r.slug} · ${r.workflow} · ${r.status}`]), route.id);
     if (!runs.length) {
       drawer.close();
-      view.replaceChildren(h('div.card.empty', h('h2', 'No runs yet'), h('p', 'Start one in Claude Code, for example ', h('code', '/maestro-fix <the bug>'), ' or ', h('code', '/maestro-feature <the request>'), '. It shows up here as it runs.')));
+      view.replaceChildren(h('div.card.empty', h('h2', 'No runs yet'), h('p', 'Start one in your coding agent, for example ', h('code', '/maestro-fix <the bug>'), ' or ', h('code', '/maestro-feature <the request>'), '. It shows up here as it runs.')));
       return;
     }
     document.title = `${route.id} · Maestro`;

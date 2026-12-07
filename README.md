@@ -2,18 +2,18 @@
 
 # Maestro
 
-Maestro is a small, readable set of workflows for Claude Code. Each one is a step list that hands
+Maestro is a small, readable set of workflows for Claude Code, Cursor and Codex. Each one is a step list that hands
 work to specialist agents, runs your checks, and stops for your approval where it matters. It has
 no engine and no CLI: just skills, YAML workflows and a run folder.
 
 ## Quick start
-Open Claude Code in your project folder and paste:
+Open your coding agent in your project folder and paste:
 ```
 Help me set up Maestro in this project.
 
 Clone https://github.com/KeyValueSoftwareSystems/maestro.git into ../maestro, then run
-`bash ../maestro/install.sh .` from this project's root. Then use the maestro skill to run the
-setup .maestro/workflows/init.yaml.
+`bash ../maestro/install.sh . --host <claude, cursor or codex>` from this project's root, naming
+the coding agent you are. Then use the maestro skill to run the setup .maestro/workflows/init.yaml.
 ```
 It installs Maestro, finds your repos and their commands, and offers to build the knowledge base.
 
@@ -21,9 +21,21 @@ To set up by hand instead, run this in a terminal:
 ```bash
 git clone https://github.com/KeyValueSoftwareSystems/maestro.git
 cd your-project
-bash ../maestro/install.sh
+bash ../maestro/install.sh --host claude     # or cursor, codex, or a list: claude,codex
 ```
-Then type `/maestro-init` in Claude Code from your project folder.
+Then type `/maestro-init` from your project folder (`$maestro-init` in Codex).
+
+| Host | Installs | Run a command as |
+|---|---|---|
+| Claude Code | `.claude/skills/`, `.claude/commands/` | `/maestro-fix <bug>` |
+| Cursor | `.agents/skills/`, with each command as a skill that runs only when named | `/maestro-fix <bug>` |
+| Codex | `.agents/skills/`, the same files as Cursor | `$maestro-fix <bug>` |
+
+Without `--host`, `install.sh` keeps the hosts it installed for last time. On a first install it
+picks the agent running it (Claude Code or Codex), else the `.claude/`, `.cursor/` and `.codex/`
+folders the project has, else Claude Code, and says which it chose. In Codex, the sandbox asks before git writes, such as commits and worktrees. Steps
+that name a model (`opus`, `sonnet`, `haiku`) get the host's strongest, standard or fastest model
+when it lets the lead choose one, and its default model otherwise.
 
 Once set up, start a run:
 ```
@@ -32,6 +44,7 @@ Once set up, start a run:
 /maestro-feature Multi-currency pricing
 ```
 To resume a run, pass its slug instead of a request, for example `/maestro-fix login-timeout`.
+In Codex, type `$maestro-fix` instead of `/maestro-fix`.
 
 ## Commands
 | Command | Workflow | What it does |
@@ -42,7 +55,7 @@ To resume a run, pass its slug instead of a request, for example `/maestro-fix l
 | `/maestro-kb` | knowledge | Builds the knowledge base in `docs/` from the code |
 | `/maestro-init` | init | Detects repos and commands, and offers to build the knowledge base |
 | `/maestro-sync` | sync | Fast-forwards every repo and refreshes the docs that went stale |
-| `/maestro-update` | — | Updates Maestro to a newer release. Files you never edited update; for each file both you and the release changed, you keep yours, take the new one, or have Claude combine them |
+| `/maestro-update` | — | Updates Maestro to a newer release. Files you never edited update; for each file both you and the release changed, you keep yours, take the new one, or have the agent combine them |
 | `/maestro-ui` | — | Opens a local web page that shows each run live, lets you edit workflows, and shows the agents. Needs Node 20 or later |
 
 Every feature and fix workflow ends with the same **archive** steps. Socrates updates the docs
@@ -90,9 +103,9 @@ Steps can also be `run: inline` (the agent talks to you in the main conversation
 fields are described in
 [skills/maestro/SKILL.md](skills/maestro/SKILL.md).
 
-Edit the installed copies in `.maestro/workflows/` and `.claude/skills/` freely. To upgrade, type
+Edit the installed copies in `.maestro/workflows/` and `.claude/skills/` (or `.agents/skills/`) freely. To upgrade, type
 `/maestro-update`. It fetches the newest release, updates the files you never edited, and asks
-about each file both you and the release changed: keep yours, take the new one, or have Claude
+about each file both you and the release changed: keep yours, take the new one, or have the agent
 combine them. It records your choices in `.maestro/CHANGELOG.md`; commit that, `.maestro/version`
 and the updated files. See [CHANGELOG.md](CHANGELOG.md) for what each release changed. Projects
 installed before `/maestro-update` existed upgrade once with `git pull` in the Maestro clone and

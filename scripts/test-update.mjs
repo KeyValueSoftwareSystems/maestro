@@ -7,6 +7,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// install.sh picks the host of the agent that runs it, so its tests run with neither marker set.
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['CLAUDECODE', 'CODEX_THREAD_ID'].includes(k)));
 const T = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-update-'));
 const R1 = path.join(T, 'r1'), R2 = path.join(T, 'r2'), P = path.join(T, 'project');
 let pass = 0, fail = 0;
@@ -29,7 +31,7 @@ const paths = (xs) => xs.map((x) => x.path).sort().join(',');
 release(R1, '0.3.0', '## 0.3.0, 2026-01-01\n- First.');
 put(path.join(R1, 'skills/agents/brew/extra.md'), 'extra\n');
 fs.mkdirSync(P);
-execFileSync('bash', [path.join(R1, 'install.sh'), P], { stdio: 'ignore' });
+execFileSync('bash', [path.join(R1, 'install.sh'), P], { env: ENV, stdio: 'ignore' });
 
 // Release 0.4.0 changes a, b, c and d, adds one file, removes one, and makes the same change to h as the project.
 release(R2, '0.4.0', '## 0.4.0, 2026-03-01\n### Fixed\n- Fix a typo in `workflows/bug-fix.yaml`.\n- Clearer steps in\n  `skills/agents/brew/`.\n### Upgrade notes\n- Nothing to do.\n\n## 0.3.0, 2026-01-01\n- First.');
@@ -118,6 +120,23 @@ ok('check names a missing agent, step and template', r.status !== 0 && ['ghost',
 fs.rmSync(path.join(P, '.maestro/version'));
 r = update(R2, 'plan', P, R2);
 ok('no record: every differing file is asked', !r.out.baseline && r.out.update.length === 0 && r.out.ask.length === 4 && r.out.ask.every((x) => x.reason === 'no-baseline'), paths(r.out.ask));
+
+// A Cursor and Codex project: a command is a skill there, made from the release's command.
+const Q = path.join(T, 'agents-project');
+fs.mkdirSync(Q);
+execFileSync('bash', [path.join(R1, 'install.sh'), Q, '--host', 'cursor,codex'], { env: ENV, stdio: 'ignore' });
+const cmd = '.agents/skills/maestro-fix/SKILL.md';
+r = update(R2, 'plan', Q, R2);
+ok('agents: the plan keeps the hosts', r.out.hosts.join() === 'cursor,codex', JSON.stringify(r.out.hosts));
+ok('agents: a changed command updates its skill', r.out.update.some((x) => x.path === cmd && x.source === 'commands/maestro-fix.md'), paths(r.out.update));
+ok('agents: no .claude files', ![...r.out.update, ...r.out.add, ...r.out.ask].some((x) => x.path.startsWith('.claude/')));
+put(decisions, '{}');
+r = update(R2, 'apply', Q, R2, decisions);
+ok('agents: apply writes the command as a skill', r.status === 0 && read(path.join(Q, cmd)).includes('Release change b.') &&
+  read(path.join(Q, cmd)).includes('disable-model-invocation: true') && !read(path.join(Q, cmd)).includes('$ARGUMENTS'), r.err);
+r = update(R2, 'plan', Q, R2);
+ok('agents: after apply, nothing is left', r.out.update.length + r.out.ask.length + r.out.add.length === 0 && /hosts: \[cursor, codex\]/.test(read(path.join(Q, '.maestro/version'))), paths(r.out.ask));
+ok('agents: check finds the skills under .agents', update(R2, 'check', Q).out?.ok);
 
 console.log(`update.mjs: ${pass} passed, ${fail} failed`);
 fs.rmSync(T, { recursive: true, force: true });

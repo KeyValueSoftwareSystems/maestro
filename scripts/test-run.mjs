@@ -7,8 +7,10 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// install.sh picks the host of the agent that runs it, so its tests run with neither marker set.
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !['CLAUDECODE', 'CODEX_THREAD_ID'].includes(k)));
 const P = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-run-'));
-execFileSync('bash', [path.join(SRC, 'install.sh'), P], { stdio: 'ignore' });
+execFileSync('bash', [path.join(SRC, 'install.sh'), P], { env: ENV, stdio: 'ignore' });
 const WS2 = 'repos:\n  api:\n    path: codebase/api\n    commands: {build: npm run build, lint: npm run lint, test: npm test}\n' +
   '  web:\n    path: codebase/web\n    commands: {build: npm run build, test: npm test}\n';
 fs.writeFileSync(path.join(P, '.maestro/workspace.yaml'), WS2);
@@ -220,7 +222,7 @@ edit('budget-run', (s) => { s.maestro = '99.0.0'; });
 ok('breaking version change: status warns', run('status', 'budget-run').warning?.includes('99.0.0'));
 
 // An upgrade refuses while a run is running, unless --force.
-const reinstall = (...args) => spawnSync('bash', [path.join(SRC, 'install.sh'), P, ...args], { encoding: 'utf8' });
+const reinstall = (...args) => spawnSync('bash', [path.join(SRC, 'install.sh'), P, ...args], { env: ENV, encoding: 'utf8' });
 r = reinstall();
 ok('install refuses while a run is running', r.status !== 0 && r.stderr.includes('still running'), r.stderr);
 fs.appendFileSync(path.join(P, '.maestro/workflows/bug-fix.yaml'), '\n# our own edit\n');
@@ -230,6 +232,57 @@ ok('a kept workflow that differs is named', r.stdout.includes('kept your .maestr
 ok('an unchanged workflow is not named', !r.stdout.includes('kept your .maestro/workflows/minor-feature.yaml'));
 ver = readVersion();
 ok('a kept workflow keeps the shipped fingerprint', ver.files['.maestro/workflows/bug-fix.yaml'] === hash(path.join(SRC, 'workflows/bug-fix.yaml')));
+
+// The minor-feature plan template resolves under the skills folder Maestro is installed in.
+begin('minor-feature', 'tpl-run');
+step('tpl-run');
+let tpl = run('next', 'tpl-run').todo?.[0]?.template;
+ok('${skills} fills in for Claude Code', tpl === path.join(P, '.claude/skills/keystone/templates/plan-minor.md') && fs.existsSync(tpl), tpl);
+
+// Cursor and Codex: everything goes under .agents/skills, and each command becomes a skill.
+const Q = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-agents-'));
+r = spawnSync('bash', [path.join(SRC, 'install.sh'), Q, '--host', 'codex,cursor'], { env: ENV, encoding: 'utf8' });
+ok('agents: install runs', r.status === 0 && r.stdout.includes('$maestro-init') && r.stdout.includes('in Cursor: /maestro-init'), r.stderr);
+ok('agents: nothing under .claude', !fs.existsSync(path.join(Q, '.claude')));
+const cmdSkill = fs.readFileSync(path.join(Q, '.agents/skills/maestro-fix/SKILL.md'), 'utf8');
+ok('agents: a command is a skill run only by name', /^name: maestro-fix$/m.test(cmdSkill) && /^disable-model-invocation: true$/m.test(cmdSkill) &&
+  cmdSkill.includes('.maestro/workflows/bug-fix.yaml') && !cmdSkill.includes('$ARGUMENTS') &&
+  fs.readFileSync(path.join(Q, '.agents/skills/maestro-fix/agents/openai.yaml'), 'utf8').includes('allow_implicit_invocation: false'));
+ok('agents: an agent skill runs only by name in Codex', fs.readFileSync(path.join(Q, '.agents/skills/brew/agents/openai.yaml'), 'utf8').includes('allow_implicit_invocation: false'));
+ok('agents: the update skill is not made twice', !fs.existsSync(path.join(Q, '.agents/skills/maestro-update/agents/openai.yaml')));
+const qrun = (...args) => { const x = spawnSync('node', [path.join(Q, '.agents/skills/maestro/scripts/run.mjs'), ...args], { cwd: os.tmpdir(), encoding: 'utf8' }); return x.status ? { error: x.stderr } : JSON.parse(x.stdout); };
+fs.writeFileSync(path.join(Q, '.maestro/workspace.yaml'), WS2);
+qrun('start', 'minor-feature', 'q-run');
+fs.writeFileSync(path.join(Q, '.maestro/runs/q-run/requirements.md'), 'req');
+qrun('next', 'q-run');
+qrun('end', 'q-run', 'intake', 'pass');
+tpl = qrun('next', 'q-run').todo?.[0]?.template;
+ok('agents: run.mjs finds the project, and ${skills} is .agents/skills', tpl === path.join(Q, '.agents/skills/keystone/templates/plan-minor.md') && fs.existsSync(tpl), tpl);
+const qver = yaml.load(fs.readFileSync(path.join(Q, '.maestro/version'), 'utf8'));
+const qshipped = ['.agents', '.maestro/workflows', '.maestro/ui'].flatMap((d) => walkAll(path.join(Q, d))).map((f) => path.relative(Q, f)).sort();
+ok('agents: version file lists every installed file', JSON.stringify(Object.keys(qver.files).sort()) === JSON.stringify(qshipped) && qver.hosts.join() === 'cursor,codex');
+ok('agents: fingerprints match', Object.entries(qver.files).every(([f, h]) => hash(path.join(Q, f)) === h));
+fs.rmSync(path.join(Q, '.maestro/runs'), { recursive: true });
+r = spawnSync('bash', [path.join(SRC, 'install.sh'), Q], { env: ENV, encoding: 'utf8' });
+ok('agents: a reinstall keeps the hosts', r.status === 0 && !fs.existsSync(path.join(Q, '.claude')) && r.stdout.includes('for cursor,codex'), r.stdout + r.stderr);
+fs.rmSync(Q, { recursive: true, force: true });
+
+// With no --host and no earlier install, install.sh picks the agent running it, else the agent folders.
+const detect = (setup, env = {}) => {
+  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-detect-'));
+  setup(D);
+  const x = spawnSync('bash', [path.join(SRC, 'install.sh'), D], { encoding: 'utf8', env: { ...ENV, ...env } });
+  const hosts = x.status === 0 ? yaml.load(fs.readFileSync(path.join(D, '.maestro/version'), 'utf8')).hosts.join() : x.stderr;
+  fs.rmSync(D, { recursive: true, force: true });
+  return { hosts, out: x.stdout };
+};
+ok('detect: nothing found means claude', detect(() => {}).hosts === 'claude');
+let d = detect((D) => fs.mkdirSync(path.join(D, '.cursor')));
+ok('detect: a .cursor folder means cursor, and says so', d.hosts === 'cursor' && d.out.includes('No --host given') && d.out.includes('.cursor/'), JSON.stringify(d));
+ok('detect: each agent folder counts', detect((D) => { fs.mkdirSync(path.join(D, '.claude')); fs.mkdirSync(path.join(D, '.codex')); }).hosts === 'claude,codex');
+d = detect((D) => fs.mkdirSync(path.join(D, '.cursor')), { CODEX_THREAD_ID: 't1' });
+ok('detect: running from Codex beats the folders', d.hosts === 'codex' && d.out.includes('runs from Codex'), JSON.stringify(d));
+ok('detect: running from Claude Code', detect(() => {}, { CLAUDECODE: '1' }).hosts === 'claude');
 
 console.log(`run.mjs: ${pass} passed, ${fail} failed`);
 fs.rmSync(P, { recursive: true, force: true });

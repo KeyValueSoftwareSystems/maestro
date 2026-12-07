@@ -131,9 +131,9 @@ export async function showRun(view, slug, keepOpen) {
   const waitingGate = core.find((n) => n.S.s === 'waiting' && n.step.mode === 'gate');
   const failed = nodes.find((n) => n.S.s === 'failed' && st.status === 'waiting');
   let banner = null;
-  if (waitingGate) banner = h('div.banner.warn', ico('pause'), h('span.msg', `Waiting for you at ${waitingGate.step.id}. Answer in the Claude Code conversation.`), h('button.link', { type: 'button', onclick: () => open(waitingGate) }, 'Open'));
+  if (waitingGate) banner = h('div.banner.warn', ico('pause'), h('span.msg', `Waiting for you at ${waitingGate.step.id}. Answer in the conversation with your coding agent.`), h('button.link', { type: 'button', onclick: () => open(waitingGate) }, 'Open'));
   else if (failed) banner = h('div.banner.bad', ico('alert'), h('span.msg', `${failed.step.id}${failed.repo ? ' failed on ' + failed.repo : ' failed'}: ${(failed.S.last && failed.S.last.note) || 'see details'}`), h('button.link', { type: 'button', onclick: () => open(failed) }, failed.step.mode === 'exec' ? 'View log' : 'Details'));
-  else if (st.status === 'waiting') banner = h('div.banner.warn', ico('pause'), h('span.msg', `Paused at ${st.current}${st.reason ? ': ' + st.reason : last && last.note ? ': ' + last.note : ''}. Answer in Claude Code.`));
+  else if (st.status === 'waiting') banner = h('div.banner.warn', ico('pause'), h('span.msg', `Paused at ${st.current}${st.reason ? ': ' + st.reason : last && last.note ? ': ' + last.note : ''}. Answer in your coding agent.`));
   else if (st.status === 'done') banner = h('div.banner', ico('check'), h('span.msg', 'This run is finished.'));
 
   const lastAt = [...(st.history || []).map((e) => e.at), ...(st.running || []).map((e) => e.since)].filter(Boolean).sort().pop();
@@ -192,7 +192,7 @@ async function details(R, n) {
   const when = S.s === 'running' ? `Attempt ${S.hist.length + 1} · started ${ago(S.since)}`
     : lastEntry ? `${S.s === 'done' && mode === 'gate' ? 'Answered' : 'Finished'} ${ago(lastEntry.at)} · attempt ${S.hist.length}` : S.s === 'waiting' ? 'Now' : 'Not started';
   let note = null;
-  if (S.s === 'waiting' && mode === 'gate') note = h('div.note.warn', ico('pause'), h('span', 'The run is waiting for your answer. Approve it, or send it back with feedback, in the Claude Code conversation.'));
+  if (S.s === 'waiting' && mode === 'gate') note = h('div.note.warn', ico('pause'), h('span', 'The run is waiting for your answer. Approve it, or send it back with feedback, in the conversation with your coding agent.'));
   else if (lastEntry && lastEntry.note) note = h('div.note.' + ({ failed: 'bad', done: 'info' }[S.s] || 'warn'), ico(S.s === 'failed' ? 'alert' : 'file'), h('span', lastEntry.note));
   else if (S.s === 'running' && S.hist.length) note = h('div.note.bad', ico('alert'), h('span', `Retrying. Last attempt: ${S.hist[S.hist.length - 1].note || S.hist[S.hist.length - 1].status}`));
 

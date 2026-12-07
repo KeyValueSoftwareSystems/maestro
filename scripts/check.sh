@@ -32,6 +32,11 @@ for d in skills/*/ skills/agents/*/; do
   name="$(basename "$d")"
   head -5 "$d/SKILL.md" 2>/dev/null | grep -qx "name: $name" || err "$d/SKILL.md: missing or wrong 'name: $name'"
 done
+# Codex ignores disable-model-invocation, so such a skill also needs agents/openai.yaml.
+for f in $(grep -lx 'disable-model-invocation: true' skills/*/SKILL.md skills/agents/*/SKILL.md); do
+  grep -q 'allow_implicit_invocation: false' "$(dirname "$f")/agents/openai.yaml" 2>/dev/null ||
+    err "$(dirname "$f"): needs agents/openai.yaml with allow_implicit_invocation: false"
+done
 # Agents install next to the other skills, so their names must not clash.
 for d in skills/agents/*/; do [ ! -d "skills/$(basename "$d")" ] || err "$d: also in skills/"; done
 

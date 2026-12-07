@@ -10,8 +10,9 @@ run needs them. `scripts/run.mjs` in this skill's folder keeps the run's state: 
 run, tells you the next step, and records each result. Run it; don't read it, and never edit
 `state.yaml` yourself. Don't do an agent's work yourself unless an item says `run: inline`.
 
-Below, `run` means `node <project root>/.claude/skills/maestro/scripts/run.mjs`, with the project
-root written out in full, so it works from any folder.
+Below, `<skills>` is the folder that holds this skill's folder (`.claude/skills`,
+`.cursor/skills` or `.agents/skills` in the project), written out in full. `run` means
+`node <skills>/maestro/scripts/run.mjs`, so it works from any folder.
 
 ## Files
 | Path | What it holds |
@@ -34,8 +35,8 @@ If `run` prints an error, do what the error says.
 Repeat until `run next` prints `done`, `stopped` or `waiting`:
 1. `run next <slug>` prints an `action` and a `todo` list. Every item is ready to use: its
    variables are filled in, and it names its step and, for a per-repo step, its repo.
-2. Do every item in `todo` (see Doing an item). Start all the subagents of one `todo` in one
-   message, in the foreground (`run_in_background: false`).
+2. Do every item in `todo` (see Doing an item). Start all the subagents of one `todo` at once,
+   and wait for every one of them to finish before you record any.
 3. Record each item: `run end <slug> <step> <result>`, with `--repo <repo>` when the item has one.
    `<result>` is `pass` or `fail`, or `approved` or `rejected` for a gate. Add:
    - `--note "<one line>"` for the reason of a fail, or the person's words on a rejected gate
@@ -61,10 +62,13 @@ After context compaction, run `run status <slug>` and carry on with the loop.
   final summary. Otherwise pass their paths on.
 
 ## Doing an item
-**`kind: agent`, `run: subagent`.** Start one general-purpose subagent, with the item's `model`
-when it has one. Give it this prompt, leaving out each line whose field the item doesn't have:
+**`kind: agent`, `run: subagent`.** Start one general-purpose subagent with your subagent tool.
+`model` names a tier: `opus` the strongest model, `sonnet` the standard one, `haiku` the fastest.
+Use the matching model when you can choose one for a subagent; otherwise use the default. If you
+have no subagent tool, do the item as `run: inline`, one item at a time.
+Give the subagent this prompt, leaving out each line whose field the item doesn't have:
 ```
-Read .claude/skills/<agent>/SKILL.md first and follow it.       <- leave out for worker
+Read <skills>/<agent>/SKILL.md first and follow it.             <- leave out for worker
 Task:
 <instructions>
 Skills: <skills, as role=name pairs>
@@ -85,7 +89,7 @@ STATUS: pass | fail - <one line why>
 A reply without a STATUS line is a fail. So is a pass when a file the task says to write
 doesn't exist.
 
-**`kind: agent`, `run: inline`.** Read `.claude/skills/<agent>/SKILL.md` (a worker has none) and
+**`kind: agent`, `run: inline`.** Read `<skills>/<agent>/SKILL.md` (a worker has none) and
 do the task yourself, with the item's skills, template, previous failure and feedback, talking to
 the person when the skill says to. When the item ends, that skill's rules stop applying and you
 are the coordinator again.
@@ -94,7 +98,8 @@ are the coordinator again.
 `log`. It passes when every exit code is 0, or when it has no commands.
 
 **`kind: gate`.** Show the prompt. Read the files it names and summarise each in three lines or
-fewer (for a plan: goal, decisions, open questions). Then wait for the person.
+fewer (for a plan: goal, decisions, open questions). Then end your turn and wait for the person's
+reply. Never go on past a gate before they answer.
 
 ## Don't
 - Don't stop between steps to ask whether to go on. Stop only at a gate, at `waiting` or at `done`.

@@ -26,7 +26,7 @@ Work from the project root. `<clone>` is the Maestro git clone, `<tmp>` a tempor
 2. If any `.maestro/runs/*/state.yaml` has `status: running`, stop. Name those runs and ask the
    person to finish or stop them first. Runs with `status: waiting` may stay: warn that they will
    resume on the new version.
-3. Run `git status --porcelain -- .claude/skills .claude/commands .maestro/workflows .maestro/ui .maestro/version .maestro/CHANGELOG.md`.
+3. Run `git status --porcelain -- .claude/skills .claude/commands .agents/skills .maestro/workflows .maestro/ui .maestro/version .maestro/CHANGELOG.md`.
    If it prints anything, stop and ask the person to commit or stash those changes first, so
    the update can be undone.
 
@@ -53,6 +53,8 @@ Run `update plan . <release>`. It writes nothing. It prints:
 - `keep`: only the project changed these, so they stay as they are.
 - `ask`: both changed these, or the project has its own file where the release puts one. Each has
   `path`, `source` (its path in the release), `reason` and `notes` (changelog lines about it).
+  A file with `render` is made from its `source`: a command written as a skill for Cursor and
+  Codex. Compare what the command says, not its format.
 - `deleted`: the project deleted these, so they stay deleted. `same`: a count of files that
   already match.
 
@@ -108,5 +110,5 @@ Tell the person, in a few lines:
 - That `.maestro/CHANGELOG.md` records the choices, and the next update reads it.
 - To review the change with `git diff` and commit it. Offer to commit it on a new branch,
   `maestro-update-<version>`.
-- If a run is waiting, or a Claude Code session has a run open, to start a new session before
+- If a run is waiting, or a session has a run open, to start a new session before
   resuming it, so the lead loads the new version.

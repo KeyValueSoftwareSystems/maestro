@@ -1,6 +1,6 @@
 # Maestro
 
-Maestro runs software delivery workflows inside a coding agent (Claude Code for now). A **lead**
+Maestro runs software delivery workflows inside a coding agent (Claude Code, Cursor or Codex). A **lead**
 skill reads a short YAML workflow and handles each step: it hands the step to an **agent** (a
 skill), runs a command, or asks a person. There is no engine: the lead drives the run, and one
 small script keeps its state. The workflow file, the run folder and `state.yaml` are the whole system.
@@ -9,15 +9,15 @@ small script keeps its state. The workflow file, the run folder and `state.yaml`
 | Path | What it holds |
 |---|---|
 | `skills/maestro/` | The lead coordinator. With `maestro-update`, it is the only skill that knows about Maestro. `scripts/run.mjs` keeps a run's state, and `references/step-format.md` defines the step format. |
-| `skills/agents/<agent>/` | One skill per agent, with its default `templates/`. Installed flat, as `.claude/skills/<agent>/`. |
+| `skills/agents/<agent>/` | One skill per agent, with its default `templates/` and `agents/openai.yaml` (keeps Codex from running it unasked). Installed flat, as `<skills>/<agent>/`. |
 | `skills/grill-the-idea/`, `skills/system-design/` | Sub-skills that agents load when a workflow names them. |
 | `workflows/` | major-feature, minor-feature, bug-fix, knowledge, init, sync. |
 | `workflows/subworkflows/` | Pieces shared by several workflows (archive). |
 | `workflows/templates/` | Files a workflow hands to a worker: the requirements template. |
 | `skills/maestro-update/` | `/maestro-update`: updates a project to a newer release, asking about each file both the project and the release changed. `scripts/update.mjs` does the comparing and copying. |
-| `commands/` | One slash command per workflow, plus `/maestro-ui` and `/maestro-update`. |
+| `commands/` | One slash command per workflow, plus `/maestro-ui` and `/maestro-update`. For Cursor and Codex, `scripts/version.mjs` makes each one a skill that runs only when named. |
 | `ui/` | The local web UI: plain HTML, CSS and JS modules with no build step, and `serve.mjs` (Node built-ins only). Installed as `.maestro/ui/`. It reads run files and writes only workflow YAML; the lead never calls it. `run.mjs` borrows its YAML parser, `vendor/js-yaml.mjs`. |
-| `install.sh` | Copies everything above into a project. `scripts/version.mjs` then writes `.maestro/version` there: the version and a fingerprint of each installed file. |
+| `install.sh` | Copies everything above into a project, for the hosts `--host` names. `<skills>` is `.claude/skills` for Claude Code and `.agents/skills` for Cursor and Codex. `scripts/version.mjs` then writes `.maestro/version` there: the version, the hosts and a fingerprint of each installed file. |
 | `VERSION`, `CHANGELOG.md` | The release number (SemVer) and what each release changed, naming the files. |
 | `scripts/check.sh` | Size and wiring checks. Run it before every commit. |
 
