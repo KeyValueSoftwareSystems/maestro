@@ -17,6 +17,14 @@ export const list = (path) => call(`/api/list?path=${q(path)}`).then((r) => r.js
 export const read = (path) => call(`/api/file?path=${q(path)}`).then((r) => r.text());
 export const readOr = (path, fallback = null) => read(path).catch(() => fallback);
 export const readYaml = (path) => readOr(path).then((t) => { try { return yaml(t); } catch { return null; } });
+// Which coding agents the project installed Maestro for (.maestro/version), and where their
+// skills are: Claude Code reads .claude/, and Cursor and Codex read .agents/skills/.
+let hostsP;
+export const hosts = () => hostsP ??= readYaml('.maestro/version').then((v) => {
+  const list = Array.isArray(v?.hosts) && v.hosts.length ? v.hosts.map(String) : ['claude'];
+  const claude = list.includes('claude'), agents = list.some((x) => x === 'cursor' || x === 'codex');
+  return { list, claude, agents, skills: claude ? '.claude/skills' : '.agents/skills' };
+});
 export const write = (path, text) => call(`/api/file?path=${q(path)}`, { method: 'PUT', headers: { 'Content-Type': 'text/plain' }, body: text });
 
 // Calls fn with the changed paths whenever files under .maestro/ change.

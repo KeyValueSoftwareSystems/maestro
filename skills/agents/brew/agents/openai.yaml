@@ -1,0 +1,3 @@
+# Codex: run this skill only when it is named, as disable-model-invocation does elsewhere.
+policy:
+  allow_implicit_invocation: false

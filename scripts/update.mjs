@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { files, hash, write } from './version.mjs';
+import { content, files, hash, hashOf, hostList, write } from './version.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const yaml = await import(pathToFileURL(path.join(HERE, '../ui/vendor/js-yaml.mjs')).href);
@@ -67,21 +67,23 @@ export function plan(project, release) {
   const from = rec?.version ? String(rec.version) : null;
   const to = fs.readFileSync(path.join(release, 'VERSION'), 'utf8').trim();
   const entries = changelog(release, from, to);
-  const shipped = new Map(files(release).map((f) => [f.target, f.source]));
+  const hosts = hostList(rec?.hosts);
+  const shipped = new Map(files(release, hosts).map((f) => [f.target, f]));
   const targets = [...new Set([...Object.keys(rec?.files ?? {}), ...shipped.keys()])].sort();
   const out = {
-    from, to, baseline: Boolean(rec), clone: rec?.source ?? null,
+    from, to, hosts, baseline: Boolean(rec), clone: rec?.source ?? null,
     running: runs(project, 'running'), waiting: runs(project, 'waiting'),
     update: [], add: [], remove: [], keep: [], ask: [], deleted: [], same: 0,
     breaking: entries.filter((e) => e.breaking).map((e) => e.version),
     changelog: entries.map(({ version, text }) => ({ version, text })),
   };
   for (const target of targets) {
-    const source = shipped.get(target);
+    const f = shipped.get(target);
+    const source = f?.source;
     const was = rec?.files?.[target];
     const now = fingerprint(path.join(project, target));
-    const next = source ? fingerprint(path.join(release, source)) : undefined;
-    const item = { path: target, ...(source ? { source } : {}) };
+    const next = f ? hashOf(release, f) : undefined;
+    const item = { path: target, ...(source ? { source } : {}), ...(f?.render ? { render: f.render } : {}) };
     const ask = (reason) => out.ask.push({ ...item, reason, notes: notes(entries, source, target) });
     if (now === next) out.same++;
     else if (!was) now ? ask(rec ? 'exists' : 'no-baseline') : out.add.push(item);
@@ -119,7 +121,7 @@ export function apply(project, release, decisionsFile, opt = {}) {
   try { decisions = JSON.parse(fs.readFileSync(decisionsFile, 'utf8')); } catch (e) { die(`cannot read ${decisionsFile}: ${e.message}`); }
   const open = p.ask.filter((a) => !['keep', 'take', 'combined'].includes(decisions[a.path]));
   if (open.length) die(`no decision for: ${open.map((a) => a.path).join(', ')}. Answer each with "keep", "take" or "combined".`);
-  const copy = (x) => { const to = path.join(project, x.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.copyFileSync(path.join(release, x.source), to); };
+  const copy = (x) => { const to = path.join(project, x.path); fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, content(release, x)); };
   const remove = (x) => fs.rmSync(path.join(project, x.path), { force: true });
   p.update.forEach(copy);
   p.add.forEach(copy);
@@ -130,7 +132,7 @@ export function apply(project, release, decisionsFile, opt = {}) {
     if (d === 'take') (a.source ? copy(a) : remove(a));
     done[d].push(a);
   }
-  write(release, project, { clone: opt.clone ?? p.clone ?? release, sha: opt.commit });
+  write(release, project, { clone: opt.clone ?? p.clone ?? release, sha: opt.commit, hosts: p.hosts });
   record(project, p, done);
   const names = (xs) => xs.map((x) => x.path);
   return { from: p.from, to: p.to, updated: names(p.update), added: names(p.add), removed: names(p.remove),
@@ -140,8 +142,10 @@ export function apply(project, release, decisionsFile, opt = {}) {
 // Every agent, workflow file, step and template the project's workflows name must exist.
 export function check(project) {
   const dir = path.join(project, '.maestro/workflows');
-  const skills = path.join(project, '.claude/skills');
-  const agents = new Set(['worker', ...(fs.existsSync(skills) ? fs.readdirSync(skills).filter((d) => fs.existsSync(path.join(skills, d, 'SKILL.md'))) : [])]);
+  const agents = new Set(['worker']);
+  const skillDirs = ['.claude/skills', '.agents/skills'].map((d) => path.join(project, d)).filter((d) => fs.existsSync(d));
+  for (const skills of skillDirs)
+    for (const d of fs.readdirSync(skills)) if (fs.existsSync(path.join(skills, d, 'SKILL.md'))) agents.add(d);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
   const flat = (steps) => (Array.isArray(steps) ? steps : []).flatMap((s) => s?.parallel ? flat(s.parallel) : [s]);
   const problems = [];
@@ -158,8 +162,11 @@ export function check(project) {
       if (s?.mode === 'workflow' && !fs.existsSync(path.join(dir, String(s.workflow)))) problems.push(`${at} runs '${s.workflow}', which is missing`);
       for (const key of ['on_fail', 'on_reject', 'next'])
         if (s?.[key] && !ids.has(s[key])) problems.push(`${at}: ${key} names '${s[key]}', which is not a step in this file`);
-      if (typeof s?.template === 'string' && !s.template.includes('${') && !fs.existsSync(path.join(project, s.template)))
-        problems.push(`${at} uses template '${s.template}', which is missing`);
+      // ${skills} is wherever the skills are installed; any other variable is known only in a run.
+      const tpl = typeof s?.template === 'string' ? s.template : null;
+      const paths = !tpl ? [] : tpl.startsWith('${skills}/') ? skillDirs.map((d) => path.join(d, tpl.slice(10)))
+        : tpl.includes('${') ? [] : [path.join(project, tpl)];
+      if (paths.length && !paths.some((p) => fs.existsSync(p))) problems.push(`${at} uses template '${tpl}', which is missing`);
     }
   }
   return { ok: problems.length === 0, problems };

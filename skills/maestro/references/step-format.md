@@ -10,7 +10,7 @@ Step ids are unique across the workflow and the subworkflows it runs.
 | `mode` | `agent` (the default), `exec`, `gate` or `workflow`. |
 | `agent` | The agent skill to run, or `worker` for none. |
 | `run` | `subagent` (the default) or `inline`. Inline means the lead does the step in its own conversation, which is needed when the agent must talk to the person. |
-| `model` | A model alias for the subagent, such as `opus`, `sonnet` or `haiku`. Ignored for inline steps. |
+| `model` | A model tier for the subagent: `opus` (strongest), `sonnet` (standard) or `haiku` (fastest). A host that can't choose a model per subagent uses its default. Ignored for inline steps. |
 | `instructions` | The task. Variables are filled in (see below). |
 | `skills`, `template` | Passed to the agent: sub-skills by role, such as `{brainstorm: grill-the-idea}`, and a template path. |
 | `prompt` | For a gate: what to show the person. |
@@ -24,6 +24,8 @@ Step ids are unique across the workflow and the subworkflows it runs.
 
 ## Variables
 - `${slug}` is the run's name, and `${run}` the absolute path of `.maestro/runs/<slug>`.
+- `${skills}` is the absolute path of the folder the skills are installed in, such as
+  `.claude/skills`. Use it to name a skill's template, so the workflow works in every host.
 - Any other `${name}` is a value a step recorded: an agent reply line `<name>: <value>`.
   A missing value stops the run and asks the person; it is never invented.
 - A value recorded inside a `foreach` is kept per repo. Inside a `foreach`, `${repo}` and

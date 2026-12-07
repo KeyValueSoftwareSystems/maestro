@@ -14,8 +14,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-// The project root: four levels above this file (.claude/skills/maestro/scripts/), else the current folder.
-const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+// The skills folder holds this skill (<skills>/maestro/scripts/), and the project root is two
+// levels above it (.claude/skills, .cursor/skills or .agents/skills), else the current folder.
+const SKILLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const HERE = path.resolve(SKILLS, '../..');
 const ROOT = fs.existsSync(path.join(HERE, '.maestro')) ? HERE : process.cwd();
 const M = path.join(ROOT, '.maestro');
 const DEFAULT_MAX_STEPS = 30; // the workflow format's documented default
@@ -83,6 +85,7 @@ function fill(text_, s, repo, repos) {
   return String(text_).replace(/\$\{(\w+)\}/g, (_, k) => {
     if (k === 'slug') return s.slug;
     if (k === 'run') return runDir(s.slug);
+    if (k === 'skills') return SKILLS;
     if (k === 'repo' && repo) return repo;
     const v = s.vars[k];
     if (v === undefined) throw new Error(`missing value for \${${k}}`);
@@ -109,7 +112,7 @@ function describe(step, s, ws, repo) {
     ...(step.model ? { model: step.model } : {}),
     instructions: fill(step.instructions, s, repo, repos),
     ...(step.skills ? { skills: step.skills } : {}),
-    ...(step.template ? { template: step.template } : {}),
+    ...(step.template ? { template: fill(step.template, s, repo, repos) } : {}),
     ...(s.retry ? { previous_failure: s.retry } : {}),
     ...(s.feedback ? { feedback: s.feedback } : {}),
   };
@@ -220,7 +223,7 @@ function end(slug, stepId, result, opt) {
 function start(workflow, slug) {
   if (!/^[a-z0-9]+(-[a-z0-9]+){1,4}$/.test(slug ?? '')) die('the slug must be 2 to 5 lowercase words joined by "-", for example login-timeout');
   const name = wfName(workflow ?? '');
-  if (name !== 'init' && !fs.existsSync(path.join(M, 'workspace.yaml'))) die('.maestro/workspace.yaml is missing. Ask the person to run /maestro-init first.');
+  if (name !== 'init' && !fs.existsSync(path.join(M, 'workspace.yaml'))) die('.maestro/workspace.yaml is missing. Ask the person to run maestro-init first (/maestro-init, or $maestro-init in Codex).');
   if (fs.existsSync(statePath(slug))) die(`run '${slug}' already exists. To resume it, run status ${slug}, then next ${slug}.`);
   const wtPath = workspace().worktrees?.path; // the workspace's own worktree tool, if it has one
   const wtDir = wtPath ? [path.join(ROOT, wtPath.replaceAll('{slug}', slug).split('{repo}')[0])] : [];

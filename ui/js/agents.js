@@ -2,8 +2,6 @@
 import * as api from './api.js';
 import { h, AGENTS, avatar, markdown, icon } from './util.js';
 
-const SKILLS = '.claude/skills';
-
 export function showCast(view) {
   view.dataset.screen = 'agents';
   view.replaceChildren(
@@ -12,13 +10,14 @@ export function showCast(view) {
     h('div.cast', Object.entries(AGENTS).map(([k, a]) => h('a.agent', { href: `#/agents/${k}` },
       h('img', { src: avatar(k), alt: '' }), h('b', a.name), h('span.role', a.role), h('p', a.desc))),
     h('div.agent', { style: { cursor: 'default' } }, h('span.tile.gate', { html: icon('gate', 36) }), h('b', 'You'), h('span.role', 'Gates'),
-      h('p', 'The run stops at every gate until you approve, or send it back with feedback, in the Claude Code conversation.'))));
+      h('p', 'The run stops at every gate until you approve, or send it back with feedback, in the conversation with your coding agent.'))));
 }
 
 export async function showAgent(view, key) {
   view.dataset.screen = 'agents';
   const a = AGENTS[key];
   if (!a) { view.replaceChildren(h('div.card.empty', `No agent called ${key}.`)); return; }
+  const SKILLS = (await api.hosts()).skills;
   const hasSkill = key !== 'worker';
   const skill = hasSkill ? await api.readOr(`${SKILLS}/${key}/SKILL.md`, '') : '';
   const fm = skill.match(/^---\n([\s\S]*?)\n---/);

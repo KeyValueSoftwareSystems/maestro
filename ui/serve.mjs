@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Maestro UI server. Serves the UI and a small file API for the project it runs in.
 //   node .maestro/ui/serve.mjs [--port 7355]
-// Listens on 127.0.0.1 only. Reads only .maestro/ (not worktrees), .claude/skills/ and
-// .claude/commands/. Writes only workflow YAML and maestro-* commands. Node built-ins only.
+// Listens on 127.0.0.1 only. Reads only .maestro/ (not worktrees), .claude/skills/,
+// .claude/commands/ and .agents/skills/. Writes only workflow YAML and maestro-* commands
+// (for Cursor and Codex, maestro-* skills). Node built-ins only.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,8 +32,9 @@ if (!ROOT) {
 }
 
 // Matched case-insensitively: macOS and Windows file systems ignore case.
-const READ = [/^\.maestro\/(?!worktrees(\/|$))/i, /^\.claude\/skills\//i, /^\.claude\/commands\//i];
-const WRITE = [/^\.maestro\/workflows\/[\w./-]+\.yaml$/i, /^\.claude\/commands\/maestro-[\w-]+\.md$/i];
+const READ = [/^\.maestro\/(?!worktrees(\/|$))/i, /^\.claude\/skills\//i, /^\.claude\/commands\//i, /^\.agents\/skills\//i];
+const WRITE = [/^\.maestro\/workflows\/[\w./-]+\.yaml$/i, /^\.claude\/commands\/maestro-[\w-]+\.md$/i,
+  /^\.agents\/skills\/maestro-[\w-]+\/(SKILL\.md|agents\/openai\.yaml)$/i];
 const SECRET = /(^|\/)(\.env[^/]*|[^/]*\.(pem|key|p12|pfx))$/i;
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };

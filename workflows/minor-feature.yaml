@@ -13,7 +13,7 @@ steps:
     agent: keystone
     run: inline
     skills: {brainstorm: grill-the-idea, design: system-design}
-    template: .claude/skills/keystone/templates/plan-minor.md
+    template: ${skills}/keystone/templates/plan-minor.md
     instructions: |
       Plan the change in ${run}/requirements.md. Read .maestro/workspace.yaml and
       docs/architecture.md first, then only the domain docs for the domains this change touches or

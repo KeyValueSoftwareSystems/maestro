@@ -23,14 +23,44 @@ export async function listWorkflows() {
     ...sub.filter((f) => f.name.endsWith('.yaml')).map((f) => 'subworkflows/' + f.name.replace(/\.yaml$/, ''))];
 }
 
+// The commands, as { name, path }: .claude/commands/ for Claude Code, and maestro-* skills
+// in .agents/skills/ for Cursor and Codex.
+async function commands() {
+  const H = await api.hosts();
+  const out = [];
+  if (H.claude) for (const f of await api.list('.claude/commands').catch(() => []))
+    if (f.name.endsWith('.md')) out.push({ name: f.name.replace(/\.md$/, ''), path: `.claude/commands/${f.name}` });
+  if (H.agents) for (const f of await api.list('.agents/skills').catch(() => []))
+    if (f.dir && f.name.startsWith('maestro-')) out.push({ name: f.name, path: `.agents/skills/${f.name}/SKILL.md` });
+  return out;
+}
+
 // The slash command that runs this workflow, if one exists.
 async function commandFor(file) {
-  const cmds = (await api.list('.claude/commands').catch(() => [])).filter((f) => f.name.endsWith('.md'));
-  for (const c of cmds) {
-    const t = await api.readOr(`.claude/commands/${c.name}`, '');
-    if (t.includes(`.maestro/workflows/${file}`)) return c.name.replace(/\.md$/, '');
+  for (const c of await commands()) {
+    const t = await api.readOr(c.path, '');
+    if (t.includes(`.maestro/workflows/${file}`)) return c.name;
   }
   return null;
+}
+
+// Makes the command that runs a workflow, for each host that has none of that name yet.
+async function makeCommand(name, file, description) {
+  const H = await api.hosts();
+  const desc = JSON.stringify(String(description || `Run the ${file} workflow`));
+  const run = `Use the \`maestro\` skill to run the workflow \`.maestro/workflows/${file}.yaml\` for:`;
+  let made = false;
+  if (H.claude && (await api.readOr(`.claude/commands/${name}.md`)) == null) { // never overwrite a command
+    await api.write(`.claude/commands/${name}.md`, `---\ndisable-model-invocation: true\ndescription: ${desc}\nargument-hint: <request, or a run slug to resume>\n---\n\n${run} $ARGUMENTS\n`);
+    made = true;
+  }
+  const dir = `.agents/skills/${name}`;
+  if (H.agents && (await api.readOr(`${dir}/SKILL.md`)) == null) {
+    await api.write(`${dir}/SKILL.md`, `---\nname: ${name}\ndescription: ${desc}\ndisable-model-invocation: true\n---\n\n${run} the text the person typed after the skill's name (<request, or a run slug to resume>)\n`);
+    await api.write(`${dir}/agents/openai.yaml`, '# Codex: run this skill only when it is named.\npolicy:\n  allow_implicit_invocation: false\n');
+    made = true;
+  }
+  return made;
 }
 
 const all = () => S.wf.steps.flatMap((s) => (s.parallel ? s.parallel : [s]));
@@ -85,7 +115,7 @@ export async function showBuilder(view, file) {
 // The "+ New workflow" form, in the side panel.
 export async function askNewWorkflow() {
   const names = await listWorkflows();
-  const cmds = (await api.list('.claude/commands').catch(() => [])).map((f) => f.name);
+  const cmds = (await commands()).map((c) => c.name);
   const err = h('p.bad-text', { style: { margin: 0, fontSize: '13px' } });
   const name = h('input', { type: 'text', required: true, spellcheck: 'false', placeholder: 'e.g. hotfix', autocomplete: 'off' });
   const desc = h('input', { type: 'text', placeholder: 'What it does, in one line' });
@@ -95,7 +125,7 @@ export async function askNewWorkflow() {
     const n = name.value.trim().toLowerCase();
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(n)) { err.textContent = 'Use lowercase letters, digits and dashes, like hotfix or data-fix.'; name.focus(); return; }
     if (names.includes(n)) { err.textContent = `${n}.yaml already exists.`; name.focus(); return; }
-    if (cmds.includes(`maestro-${n}.md`)) { err.textContent = `/maestro-${n} is already a command. Pick another name.`; name.focus(); return; }
+    if (cmds.includes(`maestro-${n}`)) { err.textContent = `/maestro-${n} is already a command. Pick another name.`; name.focus(); return; }
     pendingNew = { name: n, description: desc.value.trim(), from: from.value };
     drawer.close();
     location.hash = `#/workflows/${n}`;
@@ -268,10 +298,7 @@ async function save(view) {
   try {
     await api.write(S.path, text);
     const name = `maestro-${S.file}`;
-    if (!S.cmd && !S.file.startsWith('subworkflows/') && (await api.readOr(`.claude/commands/${name}.md`)) == null) { // never overwrite a command
-      await api.write(`.claude/commands/${name}.md`, `---\ndisable-model-invocation: true\ndescription: ${JSON.stringify(String(S.wf.description || `Run the ${S.file} workflow`))}\nargument-hint: <request, or a run slug to resume>\n---\n\nUse the \`maestro\` skill to run the workflow \`.maestro/workflows/${S.file}.yaml\` for: $ARGUMENTS\n`);
-      S.cmd = name;
-    }
+    if (!S.cmd && !S.file.startsWith('subworkflows/') && await makeCommand(name, S.file, S.wf.description)) S.cmd = name;
     S.saved = text; S.isNew = false;
     toast('Saved');
     render(view);
