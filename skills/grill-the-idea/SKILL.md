@@ -35,7 +35,7 @@ Interview the person to remove ambiguity before anything is designed.
    Stop when every point has an answer or an explicit "you decide". If the points keep
    multiplying, the request is several pieces of work: propose a split and agree which comes
    first.
-6. Summarise under Decisions (decision, choice, rejected options, why, decided by), Assumptions,
+6. Summarise under Decisions (decision, choice, rejected, why, decided by), Assumptions,
    Out of scope and Acceptance criteria. Then confirm the summary with the person.
    <!-- REVIEW: grill-the-idea G2: the planner's Decisions table has a Rejected column the summary didn't capture. -->
 
