@@ -63,7 +63,6 @@ steps:
 
   - id: review
     agent: birbal
-    # REVIEW: maestro M2: unpinned, Birbal ran on the lead's model, which only Opus has been tested as.
     model: opus
     instructions: |
       Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/rca.md.

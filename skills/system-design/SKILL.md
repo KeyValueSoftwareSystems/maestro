@@ -1,7 +1,6 @@
 ---
 name: system-design
 description: Designs a software change against the existing codebase. Use when a change adds or alters components, APIs, data schemas or cross-service flows, after the requirements are settled and before planning. Not for building an already-designed change or for small fixes.
-# REVIEW: system-design A5: added "Not for..." so it doesn't load on every coding task. A7: shortened the "what" so agents don't follow the summary and skip the body.
 ---
 
 # System design
@@ -9,7 +8,6 @@ description: Designs a software change against the existing codebase. Use when a
 Write the design into the plan you are writing: Interfaces into its Contracts section and Rollout
 into its Rollout and rollback section when it has them, and the rest into Design. With no plan, write it to
 `design.md` in the current directory.
-<!-- REVIEW: system-design D2: the plan has separate Contracts and Rollout sections, so Interfaces and Rollout landed twice or in the wrong place. -->
 
 ## How
 1. **Constraints.** From the requirements, take load, latency, data size, consistency,
@@ -32,7 +30,6 @@ into its Rollout and rollback section when it has them, and the rest into Design
      endpoint or version.
    - **Data:** schema changes, and who owns each piece of data. When a change is more than adding
      a table or a nullable column, write the migration itself (SQL or the repo's migration code).
-     <!-- REVIEW: system-design D1: the eval's migration prompt was lost to a design that showed the actual SQL. Limited to non-additive changes, so a simple addition doesn't need code at design time. -->
      - Change a schema in releases that each work alone: expand (add), migrate (backfill in
        idempotent, resumable batches), then contract (drop the old) in a later release. The code
        shipped with each migration runs on both schemas.
@@ -46,7 +43,6 @@ into its Rollout and rollback section when it has them, and the rest into Design
        the control that stops it. Each control becomes a test.
      - Authorization checks the specific record (owner, tenant), not only sign-in.
      - Validate input at the trust boundary.
-     <!-- REVIEW: system-design C1: removed "keep secrets out of logs" (Birbal checks it at review). Kept "validate input": the design is where the control is named and gets a test. -->
    - **Rollout and rollback:**
      - How the change reaches users: a flag, a percentage, or all at once.
      - How to turn it off without a deploy, or why a revert is enough.

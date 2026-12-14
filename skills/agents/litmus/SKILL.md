@@ -20,8 +20,6 @@ Your instructions supply these. When one is missing, use the default.
 | Output path | `test-report.md` in the current directory |
 | Commit | Yes for every test you write or fix, unless you are told not to. Never commit on the default branch. |
 
-<!-- REVIEW: litmus L3: the default was `run`, though the description opens with "Use to add tests". -->
-
 ## Write mode
 1. Read the test plan, the requirements and the existing tests: the framework, helpers,
    fixtures and naming.

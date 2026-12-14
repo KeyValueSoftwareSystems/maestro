@@ -22,8 +22,6 @@ Step ids are unique across the workflow and the subworkflows it runs.
 | `on_reject` | For a gate: the step to go back to when the person rejects, with their feedback. |
 | `next` | The step to go to when this step passes. A step with `next` runs only when an `on_fail` jumps to it; in normal order it is skipped. |
 
-<!-- REVIEW: maestro C6: mode row now says run next shows it as kind. -->
-
 ## Variables
 - `${slug}` is the run's name, and `${run}` the absolute path of `.maestro/runs/<slug>`.
 - Any other `${name}` is a value a step recorded: an agent reply line `<name>: <value>`.

@@ -10,5 +10,4 @@
 5. Re-review the skills and re-run the e2e workflows after a model change, a Claude Code
    release that changes skills, subagents or `disable-model-invocation`, a renamed sub-skill, or a
    change to a skill's instructions.
-<!-- REVIEW: Shared F4 / keystone F7: no skill records what should trigger a re-review. Owner still to add. -->
 

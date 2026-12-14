@@ -1,7 +1,6 @@
 ---
 name: grill-the-idea
 description: Brainstorming by interview. Questions the person until the goal, scope, edge cases, constraints and acceptance criteria are settled, recommending an answer each time, then summarises the decisions. Use when asked to be interviewed or grilled about an idea, or when a request's goal, scope or acceptance criteria are unclear before planning. Not for small or clear changes, or when the person asks to just do it.
-# REVIEW: grill-the-idea A5: added "Not for..." so the description doesn't match every vague request.
 ---
 
 # Grill the idea
@@ -27,7 +26,6 @@ Interview the person to remove ambiguity before anything is designed.
    - For a choice, give 2–4 options with your recommendation first.
    - When a point is about how something looks or flows, show a short text sketch and ask the
      person to react.
-   <!-- REVIEW: grill-the-idea G4: "one question at a time" removed here; the Rules line says it, with its exception. -->
 4. Follow up when an answer opens a new question. Push back on vague answers ("fast", "the
    usual") until you have an example or a number. Drop points an answer has already settled.
 5. Ask only when the answer would change what gets built and neither the request nor the code
@@ -37,10 +35,8 @@ Interview the person to remove ambiguity before anything is designed.
    first.
 6. Summarise under Decisions (decision, choice, rejected, why, decided by), Assumptions,
    Out of scope and Acceptance criteria. Then confirm the summary with the person.
-   <!-- REVIEW: grill-the-idea G2: the planner's Decisions table has a Rejected column the summary didn't capture. -->
 
 ## Rules
-<!-- REVIEW: grill-the-idea deletion test: removed "Never ask what the code or docs can answer"; steps 1 and 5 already say it. -->
 - One question per message. The exception: independent points that each have an obvious answer
   may go together in one numbered list, worded so "yes" accepts your recommendation.
 - Challenge the request when it looks wrong, and say plainly why.

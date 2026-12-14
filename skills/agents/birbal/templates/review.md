@@ -2,7 +2,6 @@
 
 Against: <path> · Round: <n> · Reviewed: <base sha>..<head sha> · Verdict: <pass | fail>
 Scope: <full | partial (what was not read line by line)> · Fresh context: <yes | no> · Ran: <commands and results, or none>
-<!-- REVIEW: birbal J5: Fresh context field records whether the reviewer wrote the work. -->
 
 ## Requirements
 <For code reviewed against a plan, request or root-cause report. Each "no" is also a blocker row.>
@@ -17,7 +16,6 @@ Scope: <full | partial (what was not read line by line)> · Fresh context: <yes 
 Status: `open`, then `fixed` or `disputed` by the author, then `closed`, `withdrawn`, `upheld` or
 `escalated` by the reviewer. A minor that starts with `question:` asks the author to confirm or
 explain in Note; it never fails the review.
-<!-- REVIEW: birbal R4: the verdict rule repeated SKILL.md's and the authors' skills; kept the Status values, and the question: rule, which only this file tells the author. -->
 
 ## Outside this change
 - <Problems in code the change didn't touch, as follow-ups. They never affect the verdict.

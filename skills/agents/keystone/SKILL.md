@@ -20,8 +20,6 @@ Your instructions supply these. When one is missing, use the default.
 | Output path | `plan.md` in the current directory |
 | Review findings or feedback | None (first draft) |
 
-<!-- REVIEW: keystone E2: Template row now names templates/plan-minor.md, which SKILL.md never mentioned. -->
-
 ## Steps
 1. **Understand.** Read the request, the AGENTS.md or CLAUDE.md of each repo involved, any docs
    (architecture, domains) and the code the change touches. Don't plan from file names alone.
@@ -61,7 +59,6 @@ Your instructions supply these. When one is missing, use the default.
    - Tasks that talk to each other across repos or areas cite one contract in the plan, and
      names match across tasks.
    - Tasks that can run in parallel never share a file.
-     <!-- REVIEW: keystone F4: dropped the test-plan file clause. Tests are now written after code review, never while tasks are built, so no test can collide with a task's file. -->
    - Each test-plan row names the entry point, the test data and the exact expected result, so
      the test can be written before the code. It tests at the highest level the repo already
      tests at.
