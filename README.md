@@ -7,14 +7,26 @@ work to specialist agents, runs your checks, and stops for your approval where i
 no engine and no CLI: just skills, YAML workflows and a run folder.
 
 ## Quick start
+Open Claude Code in your project folder and paste:
+```
+Help me set up Maestro in this project.
+
+Clone https://github.com/KeyValueSoftwareSystems/maestro.git into ../maestro, then run
+`bash ../maestro/install.sh .` from this project's root. Then use the maestro skill to run the
+setup .maestro/workflows/init.yaml.
+```
+It installs Maestro, finds your repos and their commands, and offers to build the knowledge base.
+
+To set up by hand instead, run this in a terminal:
 ```bash
 git clone https://github.com/KeyValueSoftwareSystems/maestro.git
 cd your-project
 bash ../maestro/install.sh
 ```
-Then, in Claude Code from your project folder:
+Then type `/maestro-init` in Claude Code from your project folder.
+
+Once set up, start a run:
 ```
-/maestro-init                         # find repos and commands; offer the knowledge base
 /maestro-fix  Login times out after 5 minutes
 /maestro-minor Add a CSV export to the orders page
 /maestro-feature Multi-currency pricing
@@ -24,12 +36,13 @@ To resume a run, pass its slug instead of a request, for example `/maestro-fix l
 ## Commands
 | Command | Workflow | What it does |
 |---|---|---|
-| `/maestro-feature` | major-feature | Turns the request into requirements, asks the design questions, plans with you, reviews the plan, builds and writes tests in parallel, loops on review and on the tests until both pass, offers a short quiz on the change (skippable), then ships |
+| `/maestro-feature` | major-feature | Turns the request into requirements, asks the design questions, plans with you, reviews the plan, builds, loops on code review until it passes, writes and runs the tests and fixes the code they catch, offers a short quiz on the change (skippable), then ships |
 | `/maestro-minor` | minor-feature | Writes a short plan, then builds, tests, reviews and ships |
 | `/maestro-fix` | bug-fix | Asks your guess at the cause, finds the root cause, adds a regression test and fixes the bug, then reviews and ships |
 | `/maestro-kb` | knowledge | Builds the knowledge base in `docs/` from the code |
 | `/maestro-init` | init | Detects repos and commands, and offers to build the knowledge base |
 | `/maestro-sync` | sync | Fast-forwards every repo and refreshes the docs that went stale |
+| `/maestro-update` | — | Updates Maestro to a newer release. Files you never edited update; for each file both you and the release changed, you keep yours, take the new one, or have Claude combine them |
 | `/maestro-ui` | — | Opens a local web page that shows each run live, lets you edit workflows, and shows the agents. Needs Node 20 or later |
 
 Every feature and fix workflow ends with the same **archive** steps. Socrates updates the docs
@@ -77,7 +90,13 @@ Steps can also be `run: inline` (the agent talks to you in the main conversation
 fields are described in
 [skills/maestro/SKILL.md](skills/maestro/SKILL.md).
 
-Edit the installed copies in `.maestro/workflows/` freely; upgrades keep them. To change an
+Edit the installed copies in `.maestro/workflows/` and `.claude/skills/` freely. To upgrade, type
+`/maestro-update`. It fetches the newest release, updates the files you never edited, and asks
+about each file both you and the release changed: keep yours, take the new one, or have Claude
+combine them. It records your choices in `.maestro/CHANGELOG.md`; commit that, `.maestro/version`
+and the updated files. See [CHANGELOG.md](CHANGELOG.md) for what each release changed. Projects
+installed before `/maestro-update` existed upgrade once with `git pull` in the Maestro clone and
+`install.sh` again, which keeps existing workflows. To change an
 agent's output format, put your own template in `.maestro/templates/` and pass it with
 `template:` on the step.
 

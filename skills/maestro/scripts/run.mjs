@@ -33,6 +33,10 @@ const load = (slug) => fs.existsSync(statePath(slug ?? '')) ? readYaml(statePath
 const save = (s) => fs.writeFileSync(statePath(s.slug), yaml.dump(s, { lineWidth: 200, flowLevel: 3 }));
 const workspace = () => fs.existsSync(path.join(M, 'workspace.yaml')) ? readYaml(path.join(M, 'workspace.yaml')) : { repos: {} };
 const wfName = (name) => String(name).replace(/^.*\.maestro\/workflows\//, '').replace(/\.yaml$/, '');
+// The installed Maestro version, from .maestro/version (install.sh writes it), if there is one.
+const installed = () => { try { return String(readYaml(path.join(M, 'version')).version); } catch { return undefined; } };
+// Breaking changes bump the first number, or the second while the first is 0.
+const breaking = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split('.').map(Number)); return x[0] !== y[0] || (x[0] === 0 && x[1] !== y[1]); };
 
 // One change at a time: two `end` calls at once would otherwise lose one of the writes.
 function locked(slug, fn) {
@@ -224,7 +228,8 @@ function start(workflow, slug) {
     if (fs.existsSync(taken)) die(`slug '${slug}' is taken (${path.relative(ROOT, taken)}). Choose another.`);
   const { list, max } = units(name);
   fs.mkdirSync(path.join(runDir(slug), 'logs'), { recursive: true });
-  save({ workflow: name, slug, status: 'running', current: list[0][0].id, steps_used: 0, max_steps: max, vars: {}, running: [], results: [], history: [] });
+  const version = installed();
+  save({ workflow: name, slug, ...(version ? { maestro: version } : {}), status: 'running', current: list[0][0].id, steps_used: 0, max_steps: max, vars: {}, running: [], results: [], history: [] });
   const outline = list.filter((x) => !isFix(x)).map((x) => x.map((s) => s.id + (s.mode === 'gate' ? ' (you)' : '')).join(' + '));
   return { slug, run: runDir(slug), steps: outline.join(' → '), then: `write the request, word for word, to ${path.join(runDir(slug), 'requirements.md')}` };
 }
@@ -232,8 +237,10 @@ function start(workflow, slug) {
 function status(slug) {
   const s = load(slug);
   const lastFail = [...(s.history ?? [])].reverse().find((h) => h.status === 'fail' || h.status === 'rejected');
+  const now = installed();
   return {
     slug, workflow: s.workflow, status: s.status, ...(s.reason ? { reason: s.reason } : {}), at: s.current ?? 'the end',
+    ...(s.maestro && now && breaking(s.maestro, now) ? { warning: `this run started on Maestro ${s.maestro}, and ${now} is installed now, with breaking changes. Ask the person whether to continue or stop.` } : {}),
     steps_used: `${s.steps_used} of ${s.max_steps}`,
     ...(s.running?.length ? { started_not_recorded: s.running.map((r) => r.step + (r.repo ? `/${r.repo}` : '')) } : {}),
     ...(lastFail ? { last_failure: `${lastFail.step}${lastFail.repo ? `/${lastFail.repo}` : ''}: ${lastFail.note ?? lastFail.status}` } : {}),

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const P = fs.mkdtempSync(path.join(os.tmpdir(), 'maestro-run-'));
@@ -64,7 +64,7 @@ ok('works from another folder', spawnSync('node', [RUN, 'status', 'no-request-ye
 
 // Bug-fix across two repos: inline step, gate rejected then approved, foreach, retry, done.
 begin('bug-fix', 'login-bug');
-let r = step('login-bug');
+let r = step('login-bug', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 ok('first item is the inline hypothesis', r.n.todo[0].run === 'inline' && r.n.todo[0].instructions.includes('.maestro/runs/login-bug/hypothesis.md'));
 step('login-bug', 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } });
 ok('repos recorded as a list', JSON.stringify(state('login-bug').vars.repos) === '["api","web"]');
@@ -92,42 +92,47 @@ ok('same failure twice: waiting', state('login-bug').status === 'waiting' && sta
 ok('status shows the last failure', run('status', 'login-bug').last_failure === 'checks/web: test X fails');
 run('goto', 'login-bug', 'checks');
 step('login-bug'); step('login-bug');
+ok('test after review asks the person', state('login-bug').current === 'test' && run('next', 'login-bug').todo[0].run === 'inline');
+run('end', 'login-bug', 'test', 'pass');
 ok('subworkflow flattened: learn next', state('login-bug').current === 'learn');
 step('login-bug');
 run('next', 'login-bug'); run('end', 'login-bug', 'approve-ship', 'rejected', '--note', 'add a test first');
 ok('gate without on_reject: waiting, feedback kept', state('login-bug').status === 'waiting' && state('login-bug').feedback === 'add a test first');
 run('goto', 'login-bug', 'approve-ship');
 step('login-bug');
+ok('pr targets the base branch', run('next', 'login-bug').todo.find((t) => t.repo === 'api').instructions.includes('pull request against release/2.3'));
 step('login-bug', 'pass', {}, { 'pr/api': { '--var': 'pr=https://x/api/pull/1' }, 'pr/web': { '--var': 'pr=https://x/web/pull/2' } });
 ok('docs-pr gets the pr list', run('next', 'login-bug').todo[0].instructions.includes('api: https://x/api/pull/1, web: https://x/web/pull/2'));
 run('end', 'login-bug', 'docs-pr', 'pass');
 r = step('login-bug');
 ok('done after cleanup', r.last.action === 'done' && run('next', 'login-bug').action === 'done');
 
-// Major feature: parallel list, on_fail into it, fix steps with next, skipped in order.
+// Major feature: fix steps with next, skipped in order.
 begin('major-feature', 'tax-feature');
 step('tax-feature'); step('tax-feature');
 step('tax-feature', 'pass', {}, { plan: { '--var': 'repos=[api]' } });
 step('tax-feature', 'fail', {}, { 'plan-review': { '--note': '2 blockers' } });
 ok('plan-review fail goes to the gate', state('tax-feature').current === 'approve-plan');
 step('tax-feature');
-step('tax-feature', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: feat/tax-feature}'] } });
+step('tax-feature', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: feat/tax-feature}', 'base=main'] } });
 r = step('tax-feature');
-ok('parallel list runs together, counted once', ids(r.n) === 'build/api,write-tests' && state('tax-feature').steps_used === 6);
+ok('build runs alone', ids(r.n) === 'build/api' && state('tax-feature').steps_used === 6);
 step('tax-feature');
 step('tax-feature', 'fail', {}, { 'checks/api': { '--note': 'lint' } });
-ok('checks on_fail re-runs only build of the list', ids(run('next', 'tax-feature')) === 'build/api');
+ok('checks on_fail goes back to build', ids(run('next', 'tax-feature')) === 'build/api');
 run('end', 'tax-feature', 'build', 'pass', '--repo', 'api');
-ok('then continues after the list', state('tax-feature').current === 'commit');
+ok('then continues after build', state('tax-feature').current === 'commit');
 step('tax-feature'); step('tax-feature');
 step('tax-feature', 'fail', {}, { 'code-review': { '--note': 'R1 blocker' } });
 step('tax-feature');
 ok('fix-review returns to code-review', state('tax-feature').current === 'code-review');
 step('tax-feature');
-step('tax-feature', 'fail', {}, { verify: { '--note': 'e2e 3 fails' } });
+ok('test comes after code review', state('tax-feature').current === 'test');
+step('tax-feature', 'fail', {}, { test: { '--note': 'e2e 3 fails' } });
 step('tax-feature');
-ok('fix-tests returns to verify', state('tax-feature').current === 'verify');
-for (let i = 0; i < 4; i++) step('tax-feature');
+ok('fix-code returns to test', state('tax-feature').current === 'test');
+step('tax-feature');
+for (let i = 0; i < 3; i++) step('tax-feature');
 ok('after quiz comes archive', state('tax-feature').current === 'learn');
 step('tax-feature'); step('tax-feature');
 step('tax-feature', 'pass', {}, { 'pr/api': { '--var': 'pr=https://x/api/pull/3' } });
@@ -148,11 +153,11 @@ ok('interrupted: values kept, run moves on', state('cut-off').vars.sha.api === '
 ok('end for an item not running is refused', run('end', 'cut-off', 'fix-review', 'pass').error?.includes('not running'));
 
 // Values: a single repo, an empty list, a list of "name: reason" items, a bad list.
-begin('bug-fix', 'one-repo'); step('one-repo');
+begin('bug-fix', 'one-repo'); step('one-repo', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 step('one-repo', 'pass', {}, { investigate: { '--var': 'repos=api' } }); step('one-repo');
 step('one-repo', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: fix/one-repo}'] } });
 ok('a single repo works as a list', ids(run('next', 'one-repo')) === 'fix/api');
-begin('bug-fix', 'no-repos'); step('no-repos');
+begin('bug-fix', 'no-repos'); step('no-repos', 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } });
 step('no-repos', 'pass', {}, { investigate: { '--var': 'repos=[]' } }); step('no-repos'); step('no-repos');
 ok('no repos: waiting, budget kept', run('next', 'no-repos').reason?.includes('no repos') && state('no-repos').steps_used === 3);
 begin('init', 'set-up-workspace');
@@ -163,7 +168,7 @@ ok('a bad list is refused with a hint', run('end', 'set-up-workspace', 'confirm'
 // A missing value stops the run, and goto can supply it.
 fs.writeFileSync(path.join(P, '.maestro/workspace.yaml'), 'repos:\n  api:\n    path: .\n');
 begin('bug-fix', 'no-worktree');
-step('no-worktree'); step('no-worktree', 'pass', {}, { investigate: { '--var': 'repos=[api]' } }); step('no-worktree'); step('no-worktree');
+step('no-worktree', 'pass', {}, { hypothesis: { '--var': 'base=main' } }); step('no-worktree', 'pass', {}, { investigate: { '--var': 'repos=[api]' } }); step('no-worktree'); step('no-worktree');
 r = run('next', 'no-worktree');
 ok('missing value: waiting, says how to give it', r.action === 'waiting' && r.reason.includes('${worktree}') && r.reason.includes('goto'));
 run('goto', 'no-worktree', 'fix', '--var', 'worktree={api: /wt/api}', '--var', 'branch={api: fix/no-worktree}');
@@ -185,7 +190,7 @@ fs.writeFileSync(path.join(P, '.maestro/workspace.yaml'), WS2);
 let lost = 0;
 for (let i = 0; i < 5; i++) {
   const slug = `race-run-${'abcde'[i]}`;
-  begin('bug-fix', slug); step(slug); step(slug, 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } }); step(slug);
+  begin('bug-fix', slug); step(slug, 'pass', {}, { hypothesis: { '--var': 'base=release/2.3' } }); step(slug, 'pass', {}, { investigate: { '--var': 'repos=[api, web]' } }); step(slug);
   step(slug, 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api, web: /wt/web}', 'branch={api: b, web: b}'] } });
   run('next', slug);
   spawnSync('bash', ['-c', `node ${RUN} end ${slug} fix pass --repo api --var sha=a & node ${RUN} end ${slug} fix pass --repo web --var sha=b & wait`], { cwd: P });
@@ -193,6 +198,38 @@ for (let i = 0; i < 5; i++) {
   if (s.running.length || !s.vars.sha?.api || !s.vars.sha?.web) lost++;
 }
 ok('two ends at once: nothing lost', lost === 0, `${lost} of 5 lost`);
+
+// install.sh records the version and a fingerprint of each file it installed.
+const VERSION = fs.readFileSync(path.join(SRC, 'VERSION'), 'utf8').trim();
+const { hash } = await import(pathToFileURL(path.join(SRC, 'scripts/version.mjs')).href);
+const readVersion = () => yaml.load(fs.readFileSync(path.join(P, '.maestro/version'), 'utf8'));
+let ver = readVersion();
+ok('version file: the release number', ver.version === VERSION, ver.version);
+const walkAll = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walkAll(path.join(d, e.name)) : [path.join(d, e.name)]);
+const shipped = ['.claude', '.maestro/workflows', '.maestro/ui'].flatMap((d) => walkAll(path.join(P, d)))
+  .map((f) => path.relative(P, f)).filter((f) => !/(^|\/)(\.DS_Store|__pycache__)(\/|$)/.test(f)).sort();
+const listed = Object.keys(ver.files).sort();
+ok('version file lists every installed file', JSON.stringify(listed) === JSON.stringify(shipped),
+  `unlisted: ${shipped.filter((f) => !listed.includes(f))}; missing: ${listed.filter((f) => !shipped.includes(f))}`);
+ok('fingerprints match the installed files', Object.entries(ver.files).every(([f, h]) => hash(path.join(P, f)) === h));
+
+// A run records the version it started on, and status warns when it resumes across a breaking change.
+ok('start records the version', state('budget-run').maestro === VERSION);
+ok('same version: no warning', !run('status', 'budget-run').warning);
+edit('budget-run', (s) => { s.maestro = '99.0.0'; });
+ok('breaking version change: status warns', run('status', 'budget-run').warning?.includes('99.0.0'));
+
+// An upgrade refuses while a run is running, unless --force.
+const reinstall = (...args) => spawnSync('bash', [path.join(SRC, 'install.sh'), P, ...args], { encoding: 'utf8' });
+r = reinstall();
+ok('install refuses while a run is running', r.status !== 0 && r.stderr.includes('still running'), r.stderr);
+fs.appendFileSync(path.join(P, '.maestro/workflows/bug-fix.yaml'), '\n# our own edit\n');
+r = reinstall('--force');
+ok('--force upgrades anyway', r.status === 0 && r.stdout.includes('(--force)'), r.stderr);
+ok('a kept workflow that differs is named', r.stdout.includes('kept your .maestro/workflows/bug-fix.yaml'));
+ok('an unchanged workflow is not named', !r.stdout.includes('kept your .maestro/workflows/minor-feature.yaml'));
+ver = readVersion();
+ok('a kept workflow keeps the shipped fingerprint', ver.files['.maestro/workflows/bug-fix.yaml'] === hash(path.join(SRC, 'workflows/bug-fix.yaml')));
 
 console.log(`run.mjs: ${pass} passed, ${fail} failed`);
 fs.rmSync(P, { recursive: true, force: true });

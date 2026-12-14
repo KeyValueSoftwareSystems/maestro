@@ -1,8 +1,8 @@
-# A large feature: turn the request into requirements, ask the person the design questions,
-# plan with them, review the plan, build and write tests in parallel, then loop on review and on
-# verification until both pass, quiz the person on the change, then ship.
+# A large feature: turn the request into requirements, ask the person for a rough plan and up to
+# 4 questions on it, plan with them, review the plan, build, loop on code review, then write and
+# run the tests and fix the code they catch, quiz the person on the change, then ship.
 name: major-feature
-description: Requirements, questions, plan and plan review, parallel build and tests, review and verify loops, a quiz, then ship.
+description: Requirements, a sketch with questions, plan and plan review, build, a review loop, tests with code fixes, a quiz, then ship.
 max_steps: 60
 steps:
   - id: intake
@@ -19,17 +19,27 @@ steps:
     agent: worker
     run: inline
     instructions: |
-      Ask the person the questions in .maestro/workflows/templates/questions.md, as that file
-      says. Skip a question that ${run}/requirements.md already answers. Write each question with
-      the person's answer, word for word, to ${run}/answers.md.
+      Ask the person, in plain text, for a rough plan of ${run}/requirements.md in their own
+      words: the parts, the data, the flow. Any form works: notes, a list, a text or Mermaid
+      diagram, or the path to an image. Don't suggest anything. Save it word for word as the
+      first section of ${run}/answers.md, Sketch. Copy an image into ${run}/ and link it from
+      Sketch.
+      Then read docs/architecture.md and compare the sketch with the requirements. Ask up to 4
+      questions, one at a time, on what the sketch leaves out or leaves vague. Pick from: the
+      data flow, the data schema, the volume, failure cases, who may use it. Ask only about a
+      topic this change touches: no schema question when nothing new is stored, no volume
+      question when the data stays small. Use the names from the sketch and the code. Skip
+      anything already answered, and don't suggest answers.
+      Add each question with the person's answer, word for word, to ${run}/answers.md.
 
   - id: plan
     agent: keystone
     run: inline
     skills: {brainstorm: grill-the-idea, design: system-design}
     instructions: |
-      Plan the feature in ${run}/requirements.md. The person's answers are in ${run}/answers.md:
-      don't ask those again. Read .maestro/workspace.yaml and docs/architecture.md first, then
+      Plan the feature in ${run}/requirements.md. The person's sketch and answers are in
+      ${run}/answers.md: don't ask those again, and where your design differs from the sketch,
+      say so and why. Read .maestro/workspace.yaml and docs/architecture.md first, then
       only the domain docs for the domains this change touches or that read what it changes.
       For each real choice, show the options with their pros and cons and agree one with the person.
       Write the plan to ${run}/plan.md. Its Test plan has at least one e2e row per acceptance
@@ -54,32 +64,25 @@ steps:
 
   - id: worktree
     agent: worker
-    model: haiku
+    run: inline
     instructions: |
+      Take the base branch from ${run}/requirements.md, or ask the person, recommending the
+      default branch.
       Create a worktree for each repo in ${repos} on a new branch feat/${slug} from origin's
-      latest default branch, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
+      latest base branch, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
       use its `create` command. Otherwise create a git worktree in each repo at
       .maestro/worktrees/${slug}/<repo>.
       Then run each repo's `setup` command in its worktree, if it has one.
-      Record `worktree` (absolute paths) and `branch` as maps keyed by repo.
+      Record `worktree` (absolute paths) and `branch` as maps keyed by repo, and `base`.
 
-  - parallel:
-      - id: build
-        agent: brew
-        model: sonnet
-        foreach: repo
-        instructions: |
-          Build the ${repo} tasks in ${run}/plan.md in ${worktree}, with their unit tests.
-          Leave the integration and e2e tests in the Test plan to the tester.
-          Do not commit: a later step commits.
-      - id: write-tests
-        agent: litmus
-        model: sonnet
-        instructions: |
-          Write mode. Write the integration and e2e tests in the Test plan of ${run}/plan.md,
-          in the worktrees ${worktree}. Touch only test files. Do not run the new tests: the code
-          is being built at the same time, and a later step runs them.
-          Do not commit: a later step commits.
+  - id: build
+    agent: brew
+    model: sonnet
+    foreach: repo
+    instructions: |
+      Build the ${repo} tasks in ${run}/plan.md in ${worktree}, with their unit tests.
+      Leave the integration and e2e tests in the Test plan to the tester.
+      Do not commit: a later step commits.
 
   - id: commit
     agent: worker
@@ -99,20 +102,25 @@ steps:
     agent: birbal
     model: opus
     instructions: |
-      Review the changes on branch ${branch} in ${worktree} against ${run}/plan.md.
+      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/plan.md.
       Write the review to ${run}/review.md.
     on_fail: fix-review
 
-  - id: verify
+  - id: test
     agent: litmus
     model: sonnet
     instructions: |
-      Run mode. Run the whole Test plan of ${run}/plan.md in ${worktree}.
+      Write then run. Write the integration and e2e tests in the Test plan of ${run}/plan.md in
+      ${worktree}, then run the whole Test plan. Fix a test that is wrong; report a code bug.
+      If ${run}/test-report.md exists, the tests are already written: run mode only. Keep its
+      Failures rows. Mark a `fixed` row `closed` if its test passes, otherwise `open` with a note.
+      For a `disputed` row, fix the test and mark it `closed` if the dispute is right, otherwise
+      keep it `open` and say why in Note. Add rows for new failures.
       Use the `environment` commands in .maestro/workspace.yaml, if it has them, for the stack.
-      Write the report to ${run}/test-report.md.
-    on_fail: fix-tests
+      Write the report to ${run}/test-report.md. Do not commit: a later step commits.
+    on_fail: fix-code
 
-  - id: commit-pending-changes
+  - id: commit-pending
     agent: worker
     model: haiku
     foreach: repo
@@ -150,11 +158,15 @@ steps:
     next: code-review
     instructions: |
       Fix the review findings in ${run}/review.md, in the worktrees ${worktree}, and update each
-      row's Status and Note in that file.
+      row's Status and Note in that file. Then run each repo's build, lint and test commands from
+      .maestro/workspace.yaml in its worktree, and fix what fails.
 
-  - id: fix-tests
+  - id: fix-code
     agent: brew
     model: sonnet
-    next: verify
+    next: test
     instructions: |
-      Fix the failing tests in ${run}/test-report.md, in the worktrees ${worktree}.
+      Fix the `open` product failures in ${run}/test-report.md, in the worktrees ${worktree}.
+      Leave the integration and e2e tests as they are. Set each row's Status to `fixed`, or to
+      `disputed` with the reason in Note if you think the test is wrong. Then run each repo's
+      build, lint and test commands from .maestro/workspace.yaml in its worktree, and fix what fails.
