@@ -1,5 +1,5 @@
 # Ask the person's guess at the cause, find the root cause, fix it with a regression test,
-# review the fix and ship it.
+# review the fix, test it further if the person asks, and ship it.
 name: bug-fix
 description: Root-cause a bug, fix it with a regression test, review it, and open a PR.
 max_steps: 30
@@ -8,8 +8,11 @@ steps:
     agent: worker
     run: inline
     instructions: |
-      Ask the person for one sentence on what they think causes the bug. "No idea" is a fine
-      answer. Don't suggest causes. Write their answer, word for word, to ${run}/hypothesis.md.
+      Ask the person, in plain text, for one sentence on what they think causes the bug. "No
+      idea" is a fine answer. Don't suggest causes. Write their answer, word for word, to
+      ${run}/hypothesis.md.
+      Then take the base branch from ${run}/requirements.md, or ask the person, recommending the
+      default branch. Record it as `base`.
 
   - id: investigate
     agent: sherlock
@@ -21,8 +24,9 @@ steps:
       rca.md whether it held, with the evidence.
       Write the root-cause report to ${run}/rca.md.
       To bisect, debug or write the failing test, work in a worktree on a new branch fix/${slug}
-      from origin's latest default branch: from the `worktrees` tool in .maestro/workspace.yaml if
-      it has one, otherwise a git worktree at .maestro/worktrees/${slug}/<repo>.
+      from origin's latest ${base}: from the `worktrees` tool in
+      .maestro/workspace.yaml if it has one, otherwise a git worktree at
+      .maestro/worktrees/${slug}/<repo>.
       Record the repos the fix touches as `repos` (names from .maestro/workspace.yaml).
 
   - id: confirm
@@ -37,7 +41,7 @@ steps:
     model: haiku
     instructions: |
       Create a worktree for each repo in ${repos} on a new branch fix/${slug} from origin's
-      latest default branch, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
+      latest ${base}, reusing any that exist. If .maestro/workspace.yaml has `worktrees`,
       use its `create` command. Otherwise create a git worktree in each repo at
       .maestro/worktrees/${slug}/<repo>.
       Then run each repo's `setup` command in its worktree, if it has one.
@@ -62,8 +66,19 @@ steps:
     # REVIEW: maestro M2: unpinned, Birbal ran on the lead's model, which only Opus has been tested as.
     model: opus
     instructions: |
-      Review the changes on branch ${branch} in ${worktree} against ${run}/rca.md.
+      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/rca.md.
       Write the review to ${run}/review.md.
+    on_fail: fix
+
+  - id: test
+    agent: litmus
+    run: inline
+    instructions: |
+      If ${run}/test-report.md exists, this is a rerun after a fix: run mode only, in ${worktree}.
+      Otherwise ask the person whether to test the fix further. If not, pass. If so, write, then
+      run, the tests ${run}/rca.md calls for, in ${worktree}.
+      Use the `environment` commands in .maestro/workspace.yaml, if it has them, for the stack.
+      Write the report to ${run}/test-report.md.
     on_fail: fix
 
   - id: archive

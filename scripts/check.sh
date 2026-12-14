@@ -10,16 +10,21 @@ n=$(wc -l < AGENTS.md)
 if [ "$n" -gt 150 ]; then err "AGENTS.md has $n lines (max 150)"
 elif [ "$n" -gt 100 ]; then echo "WARN: AGENTS.md has $n lines (target 100)"; fi
 
+# The release number is SemVer, and the changelog has an entry for it.
+v="$(tr -d '[:space:]' < VERSION 2>/dev/null)"
+if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then err "VERSION: '$v' is not X.Y.Z"
+elif ! grep -Eq "^## ${v//./\\.}(,|$)" CHANGELOG.md 2>/dev/null; then err "CHANGELOG.md: no '## $v' entry"; fi
+
 # Every skill, reference and template stays within 200 lines.
 while read -r f; do
   n=$(wc -l < "$f")
   [ "$n" -le 200 ] || err "$f has $n lines (max 200)"
 done < <(find skills workflows -name '*.md')
 
-# Only the lead skill may know about Maestro.
+# Only the lead and the updater may know about Maestro.
 while read -r f; do
-  grep -qi 'maestro' "$f" && err "$f mentions Maestro (only skills/maestro may)"
-done < <(find skills -name '*.md' ! -path 'skills/maestro/*')
+  grep -qi 'maestro' "$f" && err "$f mentions Maestro (only skills/maestro and skills/maestro-update may)"
+done < <(find skills -name '*.md' ! -path 'skills/maestro/*' ! -path 'skills/maestro-update/*')
 
 # Every skill has a name in its frontmatter that matches its folder.
 for d in skills/*/ skills/agents/*/; do
@@ -77,7 +82,10 @@ fi
 # The lead's state script parses, and drives every workflow correctly.
 if command -v node >/dev/null; then
   node --check skills/maestro/scripts/run.mjs || err "skills/maestro/scripts/run.mjs: syntax error"
+  node --check scripts/version.mjs || err "scripts/version.mjs: syntax error"
+  node --check scripts/update.mjs || err "scripts/update.mjs: syntax error"
   node scripts/test-run.mjs >/dev/null || err "scripts/test-run.mjs failed: run it to see which check"
+  node scripts/test-update.mjs >/dev/null || err "scripts/test-update.mjs failed: run it to see which check"
 else
   echo "SKIP: run.mjs checks (Node not installed)"
 fi
