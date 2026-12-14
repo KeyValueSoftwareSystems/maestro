@@ -54,6 +54,7 @@ steps:
 
   - id: review
     agent: birbal
+    model: opus
     instructions: |
       Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/plan.md.
       Write the review to ${run}/review.md.

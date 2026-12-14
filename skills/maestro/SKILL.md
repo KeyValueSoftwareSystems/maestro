@@ -51,7 +51,8 @@ What `run next` can also say:
   (`run stop <slug>`).
 - **`done`**: give the person a short summary: what changed, the PR links, and where the reports are.
 
-After context compaction, run `run status <slug>` and carry on with the loop.
+After context compaction, run `run status <slug>`. If an inline item is open, re-read its
+SKILL.md. Then carry on with the loop.
 
 ## Talking to the person
 - After each step, say in one line what finished and what starts next.
@@ -61,6 +62,8 @@ After context compaction, run `run status <slug>` and carry on with the loop.
   final summary. Otherwise pass their paths on.
 
 ## Doing an item
+An item's `kind` is its step's `mode`.
+
 **`kind: agent`, `run: subagent`.** Start one general-purpose subagent, with the item's `model`
 when it has one. Give it this prompt, leaving out each line whose field the item doesn't have:
 ```

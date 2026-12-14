@@ -7,3 +7,7 @@
    workflow you changed end to end in Claude Code.
 4. Add a line to `CHANGELOG.md` for any change projects should get, naming the files it changes.
    Releases follow the steps in AGENTS.md.
+5. Re-review the skills and re-run the e2e workflows after a model change, a Claude Code
+   release that changes skills, subagents or `disable-model-invocation`, a renamed sub-skill, or a
+   change to a skill's instructions.
+

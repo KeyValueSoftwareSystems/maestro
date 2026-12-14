@@ -86,8 +86,8 @@ ancestor of HEAD, check the doc against the current code instead of a diff.
   endpoint, field, class or file; point to the file that defines them.
 - Cite code as a path plus a symbol (`src/billing/invoice.ts` `createInvoice`), never a line
   number, which goes stale on the next edit.
-- Back every statement with its source. Write `(inferred)` after anything you didn't confirm in
-  code, config or a doc.
+- Back every statement with its source. Before you write `(inferred)`, search the code, config
+  and docs for what settles it. Mark `(inferred)` only what that search can't confirm.
 - Describe what is, not what should be. No plans and no TODOs.
 - Keep every doc under 150 lines, with the most useful content first.
 - Don't repeat what the repo's README, AGENTS.md or CLAUDE.md says; link to it.

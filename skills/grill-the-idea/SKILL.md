@@ -1,6 +1,6 @@
 ---
 name: grill-the-idea
-description: Brainstorming by interview. Questions the person until the goal, scope, edge cases, constraints and acceptance criteria are settled, recommending an answer each time, then summarises the decisions. Use when asked to be interviewed or grilled about an idea, or when a request's goal, scope or acceptance criteria are unclear before planning.
+description: Brainstorming by interview. Questions the person until the goal, scope, edge cases, constraints and acceptance criteria are settled, recommending an answer each time, then summarises the decisions. Use when asked to be interviewed or grilled about an idea, or when a request's goal, scope or acceptance criteria are unclear before planning. Not for generating ideas or names, for choosing a design once the requirements are settled, or when the person asks to just do it.
 ---
 
 # Grill the idea
@@ -20,7 +20,7 @@ Interview the person to remove ambiguity before anything is designed.
    - constraints, each with a number: load, latency, data size, supported versions, deadline
    - choices with real trade-offs
    - acceptance criteria, as examples with real values (given, when, then)
-3. Ask one question at a time, most important first, and say in one line what the answer would
+3. Ask the most important question first, and say in one line what the answer would
    change.
    - Ask about the goal and the why as open questions without options, because options steer.
    - For a choice, give 2–4 options with your recommendation first.
@@ -33,11 +33,10 @@ Interview the person to remove ambiguity before anything is designed.
    Stop when every point has an answer or an explicit "you decide". If the points keep
    multiplying, the request is several pieces of work: propose a split and agree which comes
    first.
-6. Summarise under Decisions (decision, choice, why, decided by), Assumptions, Out of scope and
-   Acceptance criteria. Then confirm the summary with the person.
+6. Summarise under Decisions (decision, choice, rejected, why, decided by), Assumptions,
+   Out of scope and Acceptance criteria. Then confirm the summary with the person.
 
 ## Rules
-- Never ask what the code or docs can answer.
 - One question per message. The exception: independent points that each have an obvious answer
   may go together in one numbered list, worded so "yes" accepts your recommendation.
 - Challenge the request when it looks wrong, and say plainly why.

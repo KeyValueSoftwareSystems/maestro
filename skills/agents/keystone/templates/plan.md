@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | <open point> | <choice> | <other options> | <reason; downside> | person / planner |
 
-## Contracts (required when tasks in different repos or areas talk to each other)
+## Contracts (optional: only when tasks in different repos or areas talk to each other)
 <Each endpoint or event once: method and path or topic, request, response, errors. Tasks cite
 these by name.>
 

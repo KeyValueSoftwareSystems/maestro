@@ -7,7 +7,7 @@ Step ids are unique across the workflow and the subworkflows it runs.
 | Field | Meaning |
 |---|---|
 | `id` | The step's name. |
-| `mode` | `agent` (the default), `exec`, `gate` or `workflow`. |
+| `mode` | `agent` (the default), `exec`, `gate` or `workflow`. `run next` shows it as `kind`. |
 | `agent` | The agent skill to run, or `worker` for none. |
 | `run` | `subagent` (the default) or `inline`. Inline means the lead does the step in its own conversation, which is needed when the agent must talk to the person. |
 | `model` | A model alias for the subagent, such as `opus`, `sonnet` or `haiku`. Ignored for inline steps. |

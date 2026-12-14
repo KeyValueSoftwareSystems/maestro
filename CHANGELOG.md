@@ -14,6 +14,33 @@ project can see which of its edited files a release touches. Breaking changes go
   with the one in `.maestro/version`.
 - `workflows/minor-feature.yaml` starts with an `intake` step that adds the text of a ticket the
   request names to `requirements.md`.
+- `skills/agents/birbal/templates/review.md` has a `Fresh context` field, and
+  `skills/agents/birbal/SKILL.md` sets it to `no`, with a note in the Summary, when the reviewer
+  wrote or planned the work in the same conversation.
+- `CONTRIBUTING.md` lists when to review the skills again.
+
+### Changed
+- `workflows/bug-fix.yaml` and `workflows/minor-feature.yaml` run the Birbal review on `opus`,
+  as `workflows/major-feature.yaml` already did, instead of on the lead's model.
+- `skills/maestro/SKILL.md`: after compaction, re-read the SKILL.md of an open inline item. An
+  item's `kind` is its step's `mode`, also noted in `skills/maestro/references/step-format.md`.
+- `skills/agents/keystone/SKILL.md` names `templates/plan-minor.md` as the template for a small
+  change, and keeps only "tasks that can run in parallel never share a file".
+- `skills/agents/keystone/templates/plan.md` marks Contracts as optional.
+- `skills/grill-the-idea/SKILL.md`: the description says when not to use it; the summary's
+  Decisions record rejected options; repeated rules are gone.
+- `skills/system-design/SKILL.md`: a shorter description that says when not to use it. Interfaces
+  go into the plan's Contracts section and rollout into Rollout and rollback. A schema change that
+  is more than an added table or nullable column is written out as the migration.
+- `skills/agents/birbal/templates/review.md` keeps the Status values and the `question:` rule, and
+  leaves the verdict rule to the skill.
+- `skills/agents/litmus/SKILL.md` defaults to write mode when asked to add tests.
+- `skills/agents/socrates/SKILL.md` searches the code, config and docs before marking a statement
+  `(inferred)`.
+
+### Fixed
+- `skills/agents/sherlock/SKILL.md` ends a bisect with `git bisect reset`, so the worktree isn't
+  left on an old commit.
 
 ## 0.1.0, 2026-12-01
 The first versioned release. Releases are tagged `vX.Y.Z`.

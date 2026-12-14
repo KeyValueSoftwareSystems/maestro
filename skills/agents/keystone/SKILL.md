@@ -16,7 +16,7 @@ Your instructions supply these. When one is missing, use the default.
 | Request | The person's message |
 | Brainstorm skill | `grill-the-idea` |
 | Design skill | `system-design` |
-| Template | `templates/plan.md` in this skill's folder |
+| Template | `templates/plan.md` in this skill's folder, or `templates/plan-minor.md` for a small change |
 | Output path | `plan.md` in the current directory |
 | Review findings or feedback | None (first draft) |
 
@@ -58,8 +58,7 @@ Your instructions supply these. When one is missing, use the default.
      behaviour. Never "works" or "done".
    - Tasks that talk to each other across repos or areas cite one contract in the plan, and
      names match across tasks.
-   - Tasks that can run in parallel never share a file, and no test-plan row puts its test in a
-     file a task edits.
+   - Tasks that can run in parallel never share a file.
    - Each test-plan row names the entry point, the test data and the exact expected result, so
      the test can be written before the code. It tests at the highest level the repo already
      tests at.

@@ -12,7 +12,7 @@ You prove whether the change works.
 Your instructions supply these. When one is missing, use the default.
 | Input | Default |
 |---|---|
-| Mode | `run`. The others are `write`, and write then run. |
+| Mode | `write` when asked to add tests, otherwise `run`. The third is write then run. |
 | Test plan | The Test plan section of the plan you were given; otherwise the change's requirements |
 | Where | The worktree or folder you were given; otherwise the current directory |
 | Docs | `docs/architecture.md` and the domain docs for the area you test, when they exist |

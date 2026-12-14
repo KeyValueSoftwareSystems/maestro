@@ -1,11 +1,12 @@
 ---
 name: system-design
-description: Designs a software change by weighing approaches against the existing codebase, then defining components, interfaces, data and migrations, failure handling, security, rollout and production signals. Use when a change adds or alters components, APIs, data schemas or cross-service flows, after the requirements are settled and before planning.
+description: Designs a software change against the existing codebase. Use when a change adds or alters components, APIs, data schemas or cross-service flows, after the requirements are settled and before planning. Not for building an already-designed change or for small fixes.
 ---
 
 # System design
 
-Write the design into the Design section of the plan you are writing. With no plan, write it to
+Write the design into the plan you are writing: Interfaces into its Contracts section and Rollout
+into its Rollout and rollback section when it has them, and the rest into Design. With no plan, write it to
 `design.md` in the current directory.
 
 ## How
@@ -27,7 +28,8 @@ Write the design into the Design section of the plan you are writing. With no pl
      which talk to each other share one contract. A change to an existing interface is additive:
      old clients, queued messages and stored data keep working. A breaking change gets a new
      endpoint or version.
-   - **Data:** schema changes, and who owns each piece of data.
+   - **Data:** schema changes, and who owns each piece of data. When a change is more than adding
+     a table or a nullable column, write the migration itself (SQL or the repo's migration code).
      - Change a schema in releases that each work alone: expand (add), migrate (backfill in
        idempotent, resumable batches), then contract (drop the old) in a later release. The code
        shipped with each migration runs on both schemas.
@@ -41,7 +43,6 @@ Write the design into the Design section of the plan you are writing. With no pl
        the control that stops it. Each control becomes a test.
      - Authorization checks the specific record (owner, tenant), not only sign-in.
      - Validate input at the trust boundary.
-     - Keep secrets and personal data out of logs, URLs and error messages.
    - **Rollout and rollback:**
      - How the change reaches users: a flag, a percentage, or all at once.
      - How to turn it off without a deploy, or why a revert is enough.
