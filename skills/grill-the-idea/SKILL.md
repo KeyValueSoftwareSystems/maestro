@@ -1,6 +1,6 @@
 ---
 name: grill-the-idea
-description: Brainstorming by interview. Questions the person until the goal, scope, edge cases, constraints and acceptance criteria are settled, recommending an answer each time, then summarises the decisions. Use when asked to be interviewed or grilled about an idea, or when a request's goal, scope or acceptance criteria are unclear before planning. Not for small or clear changes, or when the person asks to just do it.
+description: Brainstorming by interview. Questions the person until the goal, scope, edge cases, constraints and acceptance criteria are settled, recommending an answer each time, then summarises the decisions. Use when asked to be interviewed or grilled about an idea, or when a request's goal, scope or acceptance criteria are unclear before planning. Not for generating ideas or names, for choosing a design once the requirements are settled, or when the person asks to just do it.
 ---
 
 # Grill the idea
