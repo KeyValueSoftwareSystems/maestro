@@ -24,7 +24,7 @@ small script keeps its state. The workflow file, the run folder and `state.yaml`
 ## Agents
 | Agent | Role | Default templates |
 |---|---|---|
-| Keystone | Planner and designer: brainstorms, designs, writes the plan | `plan.md`, `plan-minor.md` |
+| Keystone | Planner and designer: brainstorms, designs, writes the plan | `plan.md`, `plan-minor.md`, `tasks.md`, `tests.md` |
 | Brew | Implementer: code and tests, then fixes from checks and reviews | none |
 | Birbal | Reviewer of plans, code and docs; keeps a findings table | `review.md` |
 | Litmus | Tester: writes tests, or runs them and reports | `test-report.md` |
