@@ -11,7 +11,7 @@ steps:
       Update the docs in docs/ that this change makes wrong or incomplete, and commit them.
       Leave docs/plans/ alone: it is history.
       Copy ${run}/plan.md (or ${run}/rca.md for a fix) to docs/plans/${slug}.md in the same place
-      as the docs, and commit it.
+      as the docs, append ${run}/tasks.md and ${run}/tests.md if they exist, and commit it.
       If a repo in this change has path "." in .maestro/workspace.yaml, the docs belong to that
       repo: edit them in its worktree, on its branch. Otherwise they belong to the workspace root:
       edit them in a git worktree of it at the absolute path of .maestro/worktrees/${slug}/workspace,

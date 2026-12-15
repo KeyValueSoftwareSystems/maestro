@@ -1,8 +1,9 @@
 # A large feature: turn the request into requirements, ask the person for a rough plan and up to
-# 4 questions on it, plan with them, review the plan, build, loop on code review, then write and
+# 4 questions on it, design with them, review and approve the design, then write the tasks and
+# tests and have the person approve or edit them. Build, loop on code review, then write and
 # run the tests and fix the code they catch, quiz the person on the change, then ship.
 name: major-feature
-description: Requirements, a sketch with questions, plan and plan review, build, a review loop, tests with code fixes, a quiz, then ship.
+description: Requirements, a sketch with questions, design and design review, tasks and tests, build, a review loop, tests with code fixes, a quiz, then ship.
 max_steps: 60
 steps:
   - id: intake
@@ -37,30 +38,46 @@ steps:
     run: inline
     skills: {brainstorm: grill-the-idea, design: system-design}
     instructions: |
-      Plan the feature in ${run}/requirements.md. The person's sketch and answers are in
-      ${run}/answers.md: don't ask those again, and where your design differs from the sketch,
-      say so and why. Read .maestro/workspace.yaml and docs/architecture.md first, then
+      Part: design. Plan the feature in ${run}/requirements.md. The person's sketch and answers
+      are in ${run}/answers.md: don't ask those again, and where your design differs from the
+      sketch, say so and why. Read .maestro/workspace.yaml and docs/architecture.md first, then
       only the domain docs for the domains this change touches or that read what it changes.
       For each real choice, show the options with their pros and cons and agree one with the person.
-      Write the plan to ${run}/plan.md. Its Test plan has at least one e2e row per acceptance
-      criterion. If ${run}/plan-review.md exists, also fix or dispute each open finding in it.
-      Record the repos the plan touches as `repos`.
+      Write the plan to ${run}/plan.md, without Tasks or Test plan: those come after approval.
+      If ${run}/plan-review.md exists, also fix or dispute each open finding in it.
 
   - id: plan-review
     agent: birbal
     model: opus
     instructions: |
-      Review the plan ${run}/plan.md against ${run}/requirements.md, the person's answers in
-      ${run}/answers.md, and the code it will change. Write the review to ${run}/plan-review.md.
+      Review the design in ${run}/plan.md against ${run}/requirements.md, the person's answers in
+      ${run}/answers.md, and the code it will change. It has no tasks or test plan yet: don't
+      flag that. Write the review to ${run}/plan-review.md.
     on_fail: approve-plan
 
   - id: approve-plan
     mode: gate
     prompt: |
-      The design and the test plan for ${slug} are in ${run}/plan.md, and the review of the plan
-      is in ${run}/plan-review.md.
-      Approve, or tell me what to change.
+      The design for ${slug} is in ${run}/plan.md, and its review is in ${run}/plan-review.md.
+      Approve, or tell me what to change. The tasks and tests come next.
     on_reject: plan
+
+  - id: tasks
+    agent: keystone
+    instructions: |
+      Part: tasks. The approved plan is ${run}/plan.md. Write its tasks to ${run}/tasks.md and
+      its test plan to ${run}/tests.md. The test plan has at least one e2e row per acceptance
+      criterion. If the files exist, revise them with the person's feedback.
+      Record the repos the tasks touch as `repos`.
+      If a task can't be written without changing the approved design, fail with the conflict.
+    on_fail: plan
+
+  - id: approve-tasks
+    mode: gate
+    prompt: |
+      The tasks for ${slug} are in ${run}/tasks.md and the tests in ${run}/tests.md.
+      Edit the files directly or tell me what to change, then approve.
+    on_reject: tasks
 
   - id: worktree
     agent: worker
@@ -80,8 +97,9 @@ steps:
     model: sonnet
     foreach: repo
     instructions: |
-      Build the ${repo} tasks in ${run}/plan.md in ${worktree}, with their unit tests.
-      Leave the integration and e2e tests in the Test plan to the tester.
+      Build the ${repo} tasks in ${run}/tasks.md in ${worktree}, with their unit tests. The
+      design is in ${run}/plan.md. Leave the integration and e2e tests in ${run}/tests.md to
+      the tester.
       Do not commit: a later step commits.
 
   - id: commit
@@ -102,16 +120,16 @@ steps:
     agent: birbal
     model: opus
     instructions: |
-      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/plan.md.
-      Write the review to ${run}/review.md.
+      Review the changes on branch ${branch} from ${base} in ${worktree} against ${run}/plan.md
+      and ${run}/tasks.md. Write the review to ${run}/review.md.
     on_fail: fix-review
 
   - id: test
     agent: litmus
     model: sonnet
     instructions: |
-      Write then run. Write the integration and e2e tests in the Test plan of ${run}/plan.md in
-      ${worktree}, then run the whole Test plan. Fix a test that is wrong; report a code bug.
+      Write then run. Write the integration and e2e tests in the test plan ${run}/tests.md in
+      ${worktree}, then run the whole test plan. Fix a test that is wrong; report a code bug.
       If ${run}/test-report.md exists, the tests are already written: run mode only. Keep its
       Failures rows. Mark a `fixed` row `closed` if its test passes, otherwise `open` with a note.
       For a `disputed` row, fix the test and mark it `closed` if the dispute is right, otherwise

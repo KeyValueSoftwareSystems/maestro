@@ -5,6 +5,10 @@ project can see which of its edited files a release touches. Breaking changes go
 **Upgrade notes**, with what a project has to do.
 
 ## 0.2.0 (unreleased)
+### Upgrade notes
+- A major-feature run already past `approve-plan` has its tasks in `plan.md`. Finish it on the
+  old workflow, or `goto` the `tasks` step.
+
 ### Added
 - `/maestro-update` (`commands/maestro-update.md`, `skills/maestro-update/`) updates a project to a
   newer release. Files the project never edited update without asking. For each file both the
@@ -20,6 +24,15 @@ project can see which of its edited files a release touches. Breaking changes go
 - `CONTRIBUTING.md` lists when to review the skills again.
 
 ### Changed
+- `workflows/major-feature.yaml` plans in two phases. Keystone writes the design to `plan.md`
+  without tasks or tests, and Birbal reviews it before the person approves it. Then a new `tasks`
+  step writes `tasks.md` and `tests.md`, and a new `approve-tasks` gate lets the person edit them
+  or ask for changes. When the tasks need a design change, `tasks` fails back to `plan`. Build,
+  code review and test read the new files.
+- `skills/agents/keystone/SKILL.md` takes a `Part` input: `all` (the default, as before),
+  `design` or `tasks`. In `tasks`, it never changes the agreed design: it fails with the conflict.
+- `workflows/subworkflows/archive.yaml` appends `tasks.md` and `tests.md`, when they exist, to the
+  archived plan.
 - `workflows/bug-fix.yaml` and `workflows/minor-feature.yaml` run the Birbal review on `opus`,
   as `workflows/major-feature.yaml` already did, instead of on the lead's model.
 - `skills/maestro/SKILL.md`: after compaction, re-read the SKILL.md of an open inline item. An
