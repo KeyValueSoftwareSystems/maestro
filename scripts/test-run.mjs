@@ -110,13 +110,22 @@ ok('done after cleanup', r.last.action === 'done' && run('next', 'login-bug').ac
 // Major feature: fix steps with next, skipped in order.
 begin('major-feature', 'tax-feature');
 step('tax-feature'); step('tax-feature');
-step('tax-feature', 'pass', {}, { plan: { '--var': 'repos=[api]' } });
+step('tax-feature');
 step('tax-feature', 'fail', {}, { 'plan-review': { '--note': '2 blockers' } });
 ok('plan-review fail goes to the gate', state('tax-feature').current === 'approve-plan');
 step('tax-feature');
+ok('tasks come after the design is approved', state('tax-feature').current === 'tasks');
+step('tax-feature', 'pass', {}, { tasks: { '--var': 'repos=[api]' } });
+run('next', 'tax-feature'); run('end', 'tax-feature', 'approve-tasks', 'rejected', '--note', 'split T2');
+ok('rejected tasks go back to tasks', state('tax-feature').current === 'tasks');
+step('tax-feature', 'fail', {}, { tasks: { '--note': 'design conflict: T3 needs a new table' } });
+ok('tasks fail goes back to the design', state('tax-feature').current === 'plan');
+step('tax-feature'); step('tax-feature'); step('tax-feature');
+step('tax-feature', 'pass', {}, { tasks: { '--var': 'repos=[api]' } });
+step('tax-feature');
 step('tax-feature', 'pass', {}, { worktree: { '--var': ['worktree={api: /wt/api}', 'branch={api: feat/tax-feature}', 'base=main'] } });
 r = step('tax-feature');
-ok('build runs alone', ids(r.n) === 'build/api' && state('tax-feature').steps_used === 6);
+ok('build runs alone', ids(r.n) === 'build/api' && state('tax-feature').steps_used === 11);
 step('tax-feature');
 step('tax-feature', 'fail', {}, { 'checks/api': { '--note': 'lint' } });
 ok('checks on_fail goes back to build', ids(run('next', 'tax-feature')) === 'build/api');
@@ -141,7 +150,7 @@ ok('fix steps skipped at the end: done', state('tax-feature').status === 'done',
 
 // Interrupted: only the unfinished items run again, recorded ones and their values are kept.
 begin('major-feature', 'cut-off');
-for (let i = 0; i < 5; i++) step('cut-off', undefined, {}, { plan: { '--var': 'repos=[api, web]' } });
+for (let i = 0; i < 6; i++) step('cut-off', undefined, {}, { tasks: { '--var': 'repos=[api, web]' } });
 edit('cut-off', (s) => { s.current = 'commit'; s.vars.worktree = { api: '/wt/api', web: '/wt/web' }; s.vars.branch = { api: 'feat/cut-off', web: 'feat/cut-off' }; });
 run('next', 'cut-off');
 run('end', 'cut-off', 'commit', 'pass', '--repo', 'api', '--var', 'sha=a1');
