@@ -12,7 +12,9 @@ steps:
       Leave docs/plans/ alone: it is history.
       Copy ${run}/plan.md (or ${run}/rca.md for a fix) to docs/plans/${slug}.md in the same place
       as the docs, append ${run}/tasks.md and ${run}/tests.md if they exist, and commit it.
-      Fix the copy's links so they resolve from there: `plan.md#ac1` becomes `#ac1`.
+      Fix the copy's links so they resolve from there: links into plan.md, tasks.md or tests.md
+      become in-page anchors (`plan.md#ac1` becomes `#ac1`), and relative code links point to
+      the same files from docs/plans/.
       If a repo in this change has path "." in .maestro/workspace.yaml, the docs belong to that
       repo: edit them in its worktree, on its branch. Otherwise they belong to the workspace root:
       edit them in a git worktree of it at the absolute path of .maestro/worktrees/${slug}/workspace,

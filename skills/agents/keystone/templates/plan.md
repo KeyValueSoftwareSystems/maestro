@@ -11,7 +11,8 @@
 
 ## Open questions
 > [!IMPORTANT]
-> - <question> **Recommended:** <answer>. Approving the plan accepts it.
+> Approving the plan accepts each recommended answer.
+> - <question> **Recommended:** <answer>
 
 <Otherwise "None", without the block.>
 
@@ -24,10 +25,11 @@
 ## Decisions
 | Decision | Choice | Rejected | Why, and the cost we accept | Decided by |
 |---|---|---|---|---|
-| <open point> | **<choice>** | <other options> | <reason; downside> | person / planner |
+| <open point> | **<choice>** | <other options> | <reason; downside> | <person / planner> |
 
 ## Contracts (optional: only when tasks in different repos or areas talk to each other)
-<Each endpoint or event once, with types, not values. Errors use RFC 9457 Problem Details.>
+<Each interface once, with types, not values. The same shape fits an RPC, a function or a CLI.
+Errors use the repo's error format, or RFC 9457 Problem Details when it has none.>
 
 ### <a id="c-<name>"></a>`<METHOD> <path>`
 <What it does.> **Auth:** <who may call it, and how they prove it>
@@ -63,7 +65,7 @@ branches.>
 ### Data changes
 | Store | Column, index or key | Type | Change | Expected volume |
 |---|---|---|---|---|
-| `<table, cache or file>` | `<column>` | `<type>` | add / change / drop | <rows, growth> |
+| `<table, cache or file>` | `<column>` | `<type>` | <add / change / drop> | <rows, growth> |
 
 <The migration, when it is more than an added table or nullable column. "None" for the whole
 section when nothing stored changes.>
@@ -78,7 +80,8 @@ section when nothing stored changes.>
 caller who may not gets. "As in Contracts" when they cover them all.>
 
 ## Rollout and rollback
-1. <deploy order and migration steps: expand, migrate, contract; or "Revert the PR.">
+1. <deploy order and migration steps: expand, migrate, contract. When none apply, the whole
+   section is "Revert the PR.">
 2. <how to turn it off>
 3. <what to watch after deploy: the metric, log or alert that shows it works, and the signal to
    roll back>
@@ -89,4 +92,4 @@ caller who may not gets. "As in Contracts" when they cover them all.>
 ## Risks and assumptions
 | Risk, unknown or assumption | Handled by |
 |---|---|
-| <risk> | a first task probes it / <fallback> / accepted |
+| <risk> | <a first task probes it / a fallback / accepted> |

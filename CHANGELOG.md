@@ -36,6 +36,17 @@ project can see which of its edited files a release touches. Breaking changes go
   Open questions come right after Scope, and Rollout says what to watch after deploy.
   `skills/agents/keystone/SKILL.md` checks that every link resolves, and
   `workflows/subworkflows/archive.yaml` fixes the links when it copies the plan.
+- `skills/agents/birbal/templates/review.md`, `skills/agents/litmus/templates/test-report.md`
+  and `skills/agents/sherlock/templates/rca.md` open with the verdict or confidence in a GitHub
+  alert block, and link every file:line, requirement and test-plan row. The review counts the
+  requirements it checked and folds the evidence table. The test report's Failures table has 5
+  columns, not 7. The RCA puts Root cause and Fix before the evidence. Section names, the findings
+  and failures columns agents update (Status, Note), and the statuses are unchanged. Review
+  findings are numbered F1, F2, ..., so they don't clash with requirements R1, R2, ....
+  Contracts in `skills/agents/keystone/templates/plan.md` also fit an RPC, a function or a CLI,
+  and use the repo's own error format when it has one.
+- `workflows/templates/requirements.md` gives each requirement an anchor, and
+  `skills/agents/keystone/SKILL.md` links criteria to them.
 - `skills/agents/keystone/SKILL.md` takes a `Part` input: `all` (the default, as before),
   `design` or `tasks`. In `tasks`, it never changes the agreed design: it fails with the conflict.
 - `workflows/subworkflows/archive.yaml` appends `tasks.md` and `tests.md`, when they exist, to the
