@@ -8,14 +8,15 @@ small script keeps its state. The workflow file, the run folder and `state.yaml`
 ## Layout
 | Path | What it holds |
 |---|---|
-| `skills/maestro/` | The lead coordinator. With `maestro-update`, it is the only skill that knows about Maestro. `scripts/run.mjs` keeps a run's state, and `references/step-format.md` defines the step format. |
+| `skills/maestro/` | The lead coordinator. With `maestro-update` and `maestro-workflow`, it is the only skill that knows about Maestro. `scripts/run.mjs` keeps a run's state, and `references/step-format.md` defines the step format. |
 | `skills/agents/<agent>/` | One skill per agent, with its default `templates/`. Installed flat, as `.claude/skills/<agent>/`. |
 | `skills/grill-the-idea/`, `skills/system-design/` | Sub-skills that agents load when a workflow names them. |
 | `workflows/` | major-feature, minor-feature, bug-fix, knowledge, init, sync. |
 | `workflows/subworkflows/` | Pieces shared by several workflows (archive). |
 | `workflows/templates/` | Files a workflow hands to a worker: the requirements template. |
 | `skills/maestro-update/` | `/maestro-update`: updates a project to a newer release, asking about each file both the project and the release changed. `scripts/update.mjs` does the comparing and copying. |
-| `commands/` | One slash command per workflow, plus `/maestro-ui` and `/maestro-update`. |
+| `skills/maestro-workflow/` | `/maestro-workflow`: talks a custom workflow through with the person, then writes its YAML and command, or updates one. |
+| `commands/` | One slash command per workflow, plus `/maestro-ui`, `/maestro-update` and `/maestro-workflow`. |
 | `ui/` | The local web UI: plain HTML, CSS and JS modules with no build step, and `serve.mjs` (Node built-ins only). Installed as `.maestro/ui/`. It reads run files and writes only workflow YAML; the lead never calls it. `run.mjs` borrows its YAML parser, `vendor/js-yaml.mjs`. |
 | `install.sh` | Copies everything above into a project. `scripts/version.mjs` then writes `.maestro/version` there: the version and a fingerprint of each installed file. |
 | `VERSION`, `CHANGELOG.md` | The release number (SemVer) and what each release changed, naming the files. |

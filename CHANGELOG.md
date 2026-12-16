@@ -16,6 +16,8 @@ project can see which of its edited files a release touches. Breaking changes go
   combine them. The choices go into the project's `.maestro/CHANGELOG.md`.
 - `scripts/update.mjs` plans, applies and checks an update, comparing each file's fingerprint
   with the one in `.maestro/version`.
+- `/maestro-workflow` (`commands/maestro-workflow.md`, `skills/maestro-workflow/`) creates a custom
+  workflow with the person, or updates one, and writes its `/maestro-<name>` command.
 - `workflows/minor-feature.yaml` starts with an `intake` step that adds the text of a ticket the
   request names to `requirements.md`.
 - `skills/agents/birbal/templates/review.md` has a `Fresh context` field, and
