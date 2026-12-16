@@ -24,6 +24,10 @@ project can see which of its edited files a release touches. Breaking changes go
 - `CONTRIBUTING.md` lists when to review the skills again.
 
 ### Changed
+- `workflows/major-feature.yaml`: when `plan-review` fails, a new `fix-plan` step (Keystone,
+  no person) fixes the blocker and major findings and goes back to `plan-review`, so the person
+  approves a plan that has already passed review. A fix that would change the person's choice is
+  disputed and left for the `approve-plan` gate. `scripts/test-run.mjs` covers the loop.
 - `workflows/major-feature.yaml` plans in two phases. Keystone writes the design to `plan.md`
   without tasks or tests, and Birbal reviews it before the person approves it. Then a new `tasks`
   step writes `tasks.md` and `tests.md`, and a new `approve-tasks` gate lets the person edit them
@@ -72,6 +76,8 @@ project can see which of its edited files a release touches. Breaking changes go
   `(inferred)`.
 
 ### Fixed
+- `scripts/update.mjs` and `scripts/version.mjs` run when called through a symlinked path
+  (such as macOS's `/var` and `/tmp`). Before, they printed nothing and exited 0.
 - `skills/agents/sherlock/SKILL.md` ends a bisect with `git bisect reset`, so the worktree isn't
   left on an old commit.
 

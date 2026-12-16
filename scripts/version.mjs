@@ -72,7 +72,7 @@ export function write(src, project, { clone = src, sha } = {}) {
   return version;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, src, project] = process.argv.slice(2);
   if (cmd === 'write' && src && project) write(path.resolve(src), path.resolve(project));
   else if (cmd === 'list' && src) for (const f of files(path.resolve(src))) console.log(`${f.source} → ${f.target}`);

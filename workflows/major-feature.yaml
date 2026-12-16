@@ -1,5 +1,6 @@
 # A large feature: turn the request into requirements, ask the person for a rough plan and up to
-# 4 questions on it, design with them, review and approve the design, then write the tasks and
+# 4 questions on it, design with them, review the design and fix its blockers and majors, have
+# the person approve it, then write the tasks and
 # tests and have the person approve or edit them. Build, loop on code review, then write and
 # run the tests and fix the code they catch, quiz the person on the change, then ship.
 name: major-feature
@@ -53,12 +54,13 @@ steps:
       Review the design in ${run}/plan.md against ${run}/requirements.md, the person's answers in
       ${run}/answers.md, and the code it will change. It has no tasks or test plan yet: don't
       flag that. Write the review to ${run}/plan-review.md.
-    on_fail: approve-plan
+    on_fail: fix-plan
 
   - id: approve-plan
     mode: gate
     prompt: |
       The design for ${slug} is in ${run}/plan.md, and its review is in ${run}/plan-review.md.
+      Its blockers and majors were fixed before this; check the minors and any escalated rows.
       Approve, or tell me what to change. The tasks and tests come next.
     on_reject: plan
 
@@ -170,6 +172,18 @@ steps:
     workflow: subworkflows/archive.yaml
 
   # Reached only through on_fail.
+  - id: fix-plan
+    agent: keystone
+    model: opus
+    next: plan-review
+    instructions: |
+      Part: design. Fix the open and upheld blocker and major findings in ${run}/plan-review.md,
+      in ${run}/plan.md, without asking the person. Keep to ${run}/requirements.md and
+      ${run}/answers.md, and don't reopen a choice the person made. When a fix would change such
+      a choice or needs a decision only the person can make, mark the row `disputed` and say so
+      in Note: the person decides at the approval. Leave minors and nits for the person.
+      Set each row you handle to `fixed` or `disputed`, with a Note.
+
   - id: fix-review
     agent: brew
     model: sonnet
