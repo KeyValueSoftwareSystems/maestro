@@ -76,6 +76,8 @@ project can see which of its edited files a release touches. Breaking changes go
   `(inferred)`.
 
 ### Fixed
+- `scripts/update.mjs` and `scripts/version.mjs` run when called through a symlinked path
+  (such as macOS's `/var` and `/tmp`). Before, they printed nothing and exited 0.
 - `skills/agents/sherlock/SKILL.md` ends a bisect with `git bisect reset`, so the worktree isn't
   left on an old commit.
 

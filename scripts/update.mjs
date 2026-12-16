@@ -165,7 +165,7 @@ export function check(project) {
   return { ok: problems.length === 0, problems };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
   const force = args.includes('--force') ? (args.splice(args.indexOf('--force'), 1), true) : false;
