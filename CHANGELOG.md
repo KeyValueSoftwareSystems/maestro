@@ -31,9 +31,11 @@ project can see which of its edited files a release touches. Breaking changes go
   code review and test read the new files.
 - `skills/agents/keystone/templates/plan.md` and `plan-minor.md` look better, with the same
   sections. Tasks and tests move to their own `tasks.md` and `tests.md` templates, which both
-  plans use. IDs and code files are links, tasks and tests are cards, contracts give each field's
-  type in one code block, and the data flow is a mermaid diagram that fits the change.
-  Open questions come right after Scope, and Rollout says what to watch after deploy.
+  plans use. IDs and code files are links, and tasks and tests are cards. Contracts are one table
+  (Endpoint, Auth, Type, Errors) with each field's type, and shared shapes written once below it;
+  Failure handling covers only what those errors don't. The data flow is a mermaid diagram that
+  fits the change, and comes right after Open questions. Open questions come right after Scope,
+  Rollout says what to watch after deploy, and Decisions come last.
   `skills/agents/keystone/SKILL.md` checks that every link resolves, and
   `workflows/subworkflows/archive.yaml` fixes the links when it copies the plan.
 - `skills/agents/birbal/templates/review.md`, `skills/agents/litmus/templates/test-report.md`
