@@ -4,7 +4,7 @@ One entry per release, newest first. Each line names the files it changes in bac
 project can see which of its edited files a release touches. Breaking changes go under
 **Upgrade notes**, with what a project has to do.
 
-## 0.2.0 (unreleased)
+## 0.2.0, 2026-12-16
 ### Upgrade notes
 - A major-feature run already past `approve-plan` has its tasks in `plan.md`. Finish it on the
   old workflow, or `goto` the `tasks` step.
