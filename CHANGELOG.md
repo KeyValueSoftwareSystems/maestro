@@ -29,6 +29,26 @@ project can see which of its edited files a release touches. Breaking changes go
   step writes `tasks.md` and `tests.md`, and a new `approve-tasks` gate lets the person edit them
   or ask for changes. When the tasks need a design change, `tasks` fails back to `plan`. Build,
   code review and test read the new files.
+- `skills/agents/keystone/templates/plan.md` and `plan-minor.md` look better, with the same
+  sections. Tasks and tests move to their own `tasks.md` and `tests.md` templates, which both
+  plans use. IDs and code files are links, and tasks and tests are cards. Contracts are one table
+  (Endpoint, Auth, Type, Errors) with each field's type, and shared shapes written once below it;
+  Failure handling covers only what those errors don't. The data flow is a mermaid diagram that
+  fits the change, and comes right after Open questions. Open questions come right after Scope,
+  Rollout says what to watch after deploy, and Decisions come last.
+  `skills/agents/keystone/SKILL.md` checks that every link resolves, and
+  `workflows/subworkflows/archive.yaml` fixes the links when it copies the plan.
+- `skills/agents/birbal/templates/review.md`, `skills/agents/litmus/templates/test-report.md`
+  and `skills/agents/sherlock/templates/rca.md` open with the verdict or confidence in a GitHub
+  alert block, and link every file:line, requirement and test-plan row. The review counts the
+  requirements it checked and folds the evidence table. The test report's Failures table has 5
+  columns, not 7. The RCA puts Root cause and Fix before the evidence. Section names, the findings
+  and failures columns agents update (Status, Note), and the statuses are unchanged. Review
+  findings are numbered F1, F2, ..., so they don't clash with requirements R1, R2, ....
+  Contracts in `skills/agents/keystone/templates/plan.md` also fit an RPC, a function or a CLI,
+  and use the repo's own error format when it has one.
+- `workflows/templates/requirements.md` gives each requirement an anchor, and
+  `skills/agents/keystone/SKILL.md` links criteria to them.
 - `skills/agents/keystone/SKILL.md` takes a `Part` input: `all` (the default, as before),
   `design` or `tasks`. In `tasks`, it never changes the agreed design: it fails with the conflict.
 - `workflows/subworkflows/archive.yaml` appends `tasks.md` and `tests.md`, when they exist, to the
